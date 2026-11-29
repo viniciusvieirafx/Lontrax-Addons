@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="market.css">
 <link rel="stylesheet" href="amigos.css">
 <link rel="stylesheet" href="kills.css">
+<link rel="stylesheet" href="profs.css">
 <link rel="stylesheet" href="natal.css">
 <link rel="stylesheet" href="chegou.css">
 </head>
@@ -93,6 +94,7 @@
     <button class="tab-btn" data-tab="mercado" role="tab">Mercado <span class="tab-sub">Casa de Leilões</span></button>
     <button class="tab-btn" data-tab="amigos" role="tab">Amigos <span class="tab-sub">quem está upando</span></button>
     <button class="tab-btn" data-tab="kills" role="tab">Kills <span class="tab-sub">dog tags</span></button>
+    <button class="tab-btn" data-tab="profs" role="tab">Profissões <span class="tab-sub">o que falta treinar</span></button>
   </nav>
 
   <!-- ===================== Amigos ===================== -->
@@ -144,6 +146,20 @@
     <div class="fr-empty" id="kl-empty" hidden></div>
     <div id="kl-body"></div>
     <div class="kl-when" id="kl-when"></div>
+  </div>
+
+  <!-- ===================== Profissões (LontraxJob) ===================== -->
+  <div class="tab-pane" id="tab-profs" hidden>
+    <div class="pf-top">
+      <div class="pf-summary" id="pf-summary">Lendo as suas profissões…</div>
+      <div class="tabs-mini" id="pf-filter">
+        <button data-f="todos" class="on" type="button">Todos</button>
+        <button data-f="limite" type="button">Precisa treinar</button>
+      </div>
+    </div>
+    <div class="fr-empty" id="pf-empty" hidden></div>
+    <div class="pf-grid" id="pf-grid"></div>
+    <div class="kl-when" id="pf-when"></div>
   </div>
 
   <!-- ===================== Mercado ===================== -->
@@ -334,6 +350,7 @@
 <script src="market.js"></script>
 <script src="amigos.js"></script>
 <script src="kills.js"></script>
+<script src="profs.js"></script>
 <script src="natal.js"></script>
 <script src="chegou.js"></script>
 </body>

@@ -368,6 +368,14 @@ sealed class MainForm : Form
                         break;
                     }
 
+                // ---------- Profissões (LontraxJob) ----------
+                case "profs":
+                    {
+                        var (chars, zonas, found, updated) = Job.Read(settings.AddOnsPath);
+                        Post(new { type = "profs", chars, zonas, achou = found, addon = Job.AddonState(settings.AddOnsPath), atualizado = updated?.ToString("dd/MM HH:mm") });
+                        break;
+                    }
+
                 // ---------- Mercado ----------
                 case "ahInit":
                     // English names for the PT | EN toggle (sent as raw JSON, parsed by the page).

@@ -1,0 +1,46 @@
+/* ===================== Profissões (LontraxJob) ===================== */
+#tab-profs { overflow: auto; padding: 18px 28px 28px; }
+.pf-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+.pf-summary { font: 600 15px var(--sans); color: var(--muted); }
+.pf-red { color: #ff8a6b; }
+.pf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 14px; align-items: start; }
+
+.pf-card {
+  padding: 14px 16px 12px; border-radius: 12px; background: rgba(8,17,41,.78);
+  border: 1px solid rgba(217,180,90,.25); border-top: 3px solid var(--cls);
+}
+.pf-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.pf-head .kl-cls { width: 30px; height: 30px; }
+.pf-char { font: 700 17px/1.2 var(--serif); color: var(--gold-hi); }
+.pf-sub { font: 500 13px var(--sans); color: var(--muted); }
+.pf-alert {
+  margin-left: auto; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+  background: #b8432c; color: #fff; font: 800 15px var(--sans); box-shadow: 0 0 10px rgba(255,110,80,.55);
+}
+
+.pf-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.pf-prof { padding: 8px 10px; border-radius: 9px; background: rgba(13,27,63,.6); border: 1px solid rgba(217,180,90,.12); }
+.pf-prof.cap { border-color: rgba(255,120,90,.55); background: rgba(60,20,20,.35); }
+.pf-prof.sec { opacity: .92; }
+.pf-prof-head { display: grid; grid-template-columns: 22px 1fr auto auto; align-items: center; column-gap: 8px; }
+.pf-ic { color: var(--gold); text-align: center; font-size: 16px; }
+.pf-name { font: 700 15px var(--sans); color: var(--text); }
+.pf-grau { font: 600 11px var(--sans); color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.pf-num { font: 700 14px var(--sans); color: var(--gold-hi); min-width: 70px; text-align: right; }
+.pf-bar { height: 7px; margin: 6px 0 2px 30px; border-radius: 99px; background: rgba(255,255,255,.08); overflow: hidden; }
+.pf-bar > div { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--gold-lo), var(--gold)); }
+.pf-prof.cap .pf-bar > div { background: linear-gradient(90deg, #a5402a, #ff8a6b); }
+
+.pf-note { margin: 6px 0 0 30px; font-size: 13px; color: var(--muted); line-height: 1.45; }
+.pf-note b { color: var(--text); }
+.pf-note.go { color: var(--text); }
+.pf-note.ok { color: #9fd18b; }
+.pf-note.more { margin: 12px 0 0; padding: 6px 10px; border-radius: 8px; background: rgba(217,180,90,.1); color: var(--gold-hi); }
+.pf-where { color: var(--muted); }
+.pf-badge {
+  display: inline-block; padding: 1px 7px; margin-right: 4px; border-radius: 99px; vertical-align: 1px;
+  background: #b8432c; color: #fff; font: 700 10px/1.6 var(--sans); text-transform: uppercase; letter-spacing: .05em;
+}
+.pf-way { margin-left: 6px; padding: 4px 10px !important; font-size: 11px !important; letter-spacing: .04em; vertical-align: 1px; }
+.pf-way.done { color: #9fd18b; border-color: #9fd18b; }
+.pf-age { margin-top: 10px; font-size: 12px; color: var(--muted); text-align: right; }
