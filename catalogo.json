@@ -230,6 +230,22 @@
         "Pesca"
       ],
       "obrigatorio": false
+    },
+    {
+      "id": "lontraxjob",
+      "nome": "LontraxJob - Guia de Profissões",
+      "descricao": "Avisa quando a sua profissão chega no limite e diz quem ensina o próximo nível, com um botão que marca o treinador no mapa. Mostra treinadores e vendedores mais perto, onde subir e o que fabricar agora. Funciona só de instalar; o guia abre pelo botão do minimapa ou /prof.",
+      "repo": "LontraxWoW/LontraxJob",
+      "ref": "main",
+      "pasta": "LontraxJob",
+      "banner": "banner.webp",
+      "lancado": "2026-11-29",
+      "autor": "Lontrax",
+      "tags": [
+        "Profissões",
+        "Guia"
+      ],
+      "obrigatorio": false
     }
   ]
 }
