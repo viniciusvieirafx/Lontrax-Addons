@@ -214,6 +214,22 @@
         "Chat"
       ],
       "obrigatorio": false
+    },
+    {
+      "id": "pescalax",
+      "nome": "PescaLax - Pesca com uma tecla",
+      "descricao": "Pesque com uma tecla só: ela joga a linha e puxa o peixe. Põe a isca sozinho, deixa a boia alta, avisa cardume e conta o ouro por hora. Funciona só de instalar: equipe a vara e aperte o botão do meio do mouse (ou /pesca).",
+      "repo": "LontraxWoW/PescaLax",
+      "ref": "main",
+      "pasta": "PescaLax",
+      "banner": "banner.webp",
+      "lancado": "2026-11-28",
+      "autor": "Lontrax",
+      "tags": [
+        "Profissões",
+        "Pesca"
+      ],
+      "obrigatorio": false
     }
   ]
 }
