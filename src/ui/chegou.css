@@ -100,3 +100,46 @@
   .ch-raios, .ch-faiscas, .ch-aura { display: none; }
   .ch-banner, .ch-fita, .ch-nome, .ch-desc, .ch-botoes { transition: opacity .3s ease; transform: none !important; filter: none !important; }
 }
+
+/* ===================== "Banners novos!" (banner de addon que já existia mudou) ===================== */
+.bn-box { width: min(720px, calc(100vw - 120px), calc((100vh - 300px) * 16 / 9)); }
+.bn-palco { position: relative; aspect-ratio: 16 / 9; perspective: 1200px; }
+.bn-slide {
+  position: absolute; inset: 0; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 16px;
+  opacity: 0; transform: translateY(80vh) rotate(calc(var(--r) * 3)) scale(.8);
+  transition: transform .8s cubic-bezier(.2,1.2,.4,1) calc(.25s + var(--i) * .14s), opacity .4s ease calc(.25s + var(--i) * .14s), filter .6s ease;
+}
+.bn-slide > img {
+  position: relative; z-index: 1; display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 16px;
+  border: 2px solid var(--gold); box-shadow: 0 20px 60px rgba(0,0,0,.7), 0 0 0 1px rgba(0,0,0,.6); background: var(--navy-950);
+}
+.bn-slide.sem > img { visibility: hidden; }
+.bn-slide .ch-aura { opacity: 0; transition: opacity .6s ease; }
+/* dealt: a messy pile in the middle */
+.ch-ov.on .bn-slide { opacity: 1; transform: rotate(var(--r)) scale(.86); z-index: calc(10 - var(--i)); }
+/* the show: one in front, the neighbours peeking on the sides */
+.bn-ov.dado .bn-slide { transition: transform .75s cubic-bezier(.3,1.15,.4,1), opacity .5s ease, filter .6s ease; }
+.bn-ov.dado .bn-slide[data-k="0"] { transform: none; opacity: 1; z-index: 5; cursor: default; }
+.bn-ov.dado .bn-slide[data-k="1"] { transform: translateX(38%) translateZ(-160px) rotateY(-22deg) scale(.78); opacity: .7; filter: brightness(.5) saturate(.7); z-index: 3; }
+.bn-ov.dado .bn-slide[data-k="-1"] { transform: translateX(-38%) translateZ(-160px) rotateY(22deg) scale(.78); opacity: .7; filter: brightness(.5) saturate(.7); z-index: 3; }
+.bn-ov.dado .bn-slide[data-k="2"], .bn-ov.dado .bn-slide[data-k="-2"] { transform: translateZ(-400px) scale(.5); opacity: 0; z-index: 1; pointer-events: none; }
+.bn-ov.dado .bn-slide[data-k="1"]:hover, .bn-ov.dado .bn-slide[data-k="-1"]:hover { filter: brightness(.8); }
+.bn-ov.dado .bn-slide.frente .ch-aura { opacity: .9; }
+.bn-ov.dado .bn-slide.frente .ch-brilho::before { animation: ch-brilho 1.1s ease .45s; }
+.bn-seta {
+  position: absolute; top: 50%; z-index: 8; width: 44px; height: 44px; margin-top: -22px; border-radius: 50%; cursor: pointer;
+  border: 1px solid rgba(217,180,90,.6); background: rgba(8,17,41,.85); color: var(--gold-hi); font: 700 28px/1 var(--serif);
+  opacity: 0; transition: opacity .4s ease, background .15s ease, transform .15s ease;
+}
+.bn-seta.esq { left: -62px; } .bn-seta.dir { right: -62px; }
+.bn-seta:hover { background: rgba(20,42,94,.95); transform: scale(1.08); }
+.bn-ov.dado .bn-seta { opacity: 1; }
+.bn-nome.troca { animation: bn-troca .5s ease; }
+@keyframes bn-troca { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.bn-desc { margin-bottom: 12px; color: var(--muted); }
+.bn-pontos { display: flex; justify-content: center; gap: 8px; margin: 0 0 18px; }
+.bn-pontos button { width: 10px; height: 10px; padding: 0; border-radius: 50%; border: 1px solid var(--gold); background: transparent; cursor: pointer; transition: background .2s ease, transform .2s ease; }
+.bn-pontos button.on { background: var(--gold-hi); transform: scale(1.25); }
+@media (prefers-reduced-motion: reduce) {
+  .bn-slide, .bn-ov.dado .bn-slide { transition: opacity .3s ease; }
+}

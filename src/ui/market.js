@@ -597,8 +597,9 @@
     }
   });
 
-  // Remember the last tab (Mercado opens straight away if you were there).
-  showTab(["mercado", "amigos", "kills", "profs"].includes(LS("lontrax.tab")) ? LS("lontrax.tab") : "addons");
+  // The app opens on Addons; only Mercado is remembered (it opens straight away if you were there).
+  // Remembering every tab made the app keep jumping to Profissões/Kills, which the owner found annoying.
+  showTab(LS("lontrax.tab") === "mercado" ? "mercado" : "addons");
 
   // ---------- preview in a normal browser (no app host): sample data ----------
   if (!host) {

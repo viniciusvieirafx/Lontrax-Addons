@@ -15,6 +15,8 @@ sealed class MainForm : Form
     readonly GitHubClient gh = new();
     CatalogFile? catalog;
     readonly Dictionary<string, GitHubClient.CommitInfo> latest = new();
+    /// <summary>Last commit that changed each addon's banner, cached by the addon's newest commit (asked again only when it changes).</summary>
+    readonly Dictionary<string, (string AddonSha, GitHubClient.CommitInfo? Banner)> bannerCommits = new();
     CancellationTokenSource? loginCts;
     bool busy;
 
@@ -620,7 +622,8 @@ sealed class MainForm : Form
         }));
         SendAddons(errors);
         // Banners come after the list (the cards show right away, the pictures pop in).
-        if (await FetchBanners()) SendAddons(errors);
+        var gotBanners = await FetchBanners();
+        if (await FetchBannerDates() | gotBanners) SendAddons(errors);
     }
 
     // ---------- addon banners ----------
@@ -684,6 +687,28 @@ sealed class MainForm : Form
         return got;
     }
 
+    /// <summary>When each banner last changed (for the "Banners novos!" announcement).</summary>
+    async Task<bool> FetchBannerDates()
+    {
+        if (catalog == null) return false;
+        var changed = false;
+        await Task.WhenAll(catalog.Addons.Select(async e =>
+        {
+            if (string.IsNullOrWhiteSpace(e.Banner)) return;
+            GitHubClient.CommitInfo? c;
+            lock (latest) if (!latest.TryGetValue(e.Id, out c)) return;
+            lock (bannerCommits) if (bannerCommits.TryGetValue(e.Id, out var old) && old.AddonSha == c.Sha) return;
+            try
+            {
+                var b = await gh.GetLastCommitOfPath(e.Repo, e.Banner!, c.Sha);
+                lock (bannerCommits) bannerCommits[e.Id] = (c.Sha, b);
+                changed = true;
+            }
+            catch (Exception ex) { LogError("bannerDate", ex); }
+        }));
+        return changed;
+    }
+
     void SendAddons(Dictionary<string, string>? errors = null)
     {
         if (catalog == null) return;
@@ -691,6 +716,8 @@ sealed class MainForm : Form
         var items = catalog.Addons.Select(e =>
         {
             latest.TryGetValue(e.Id, out var c);
+            GitHubClient.CommitInfo? bc = null;
+            lock (bannerCommits) if (bannerCommits.TryGetValue(e.Id, out var bk)) bc = bk.Banner;
             var inst = path != null ? InstalledInfo.Read(path, e) : null;
             var exists = path != null && InstalledInfo.FolderExists(path, e);
             string status;
@@ -705,6 +732,7 @@ sealed class MainForm : Form
                 id = e.Id, nome = e.Nome, descricao = e.Descricao, autor = e.Autor, tags = e.Tags ?? new List<string>(),
                 repo = e.Repo, status, erro = err, obrigatorio = e.Obrigatorio,
                 lancado = e.Lancado, temBanner = !string.IsNullOrWhiteSpace(e.Banner),
+                bannerData = bc?.Date.ToLocalTime().ToString("yyyy-MM-dd"), bannerVer = bc?.Sha[..7],
                 banner = BannerFile(e) is string bf && File.Exists(Path.Combine(BannerDir, bf)) ? "https://banners.lontrax/" + bf : null,
                 instalado = inst == null ? null : new { sha = inst.Sha[..7], data = inst.Instalado.ToString("dd/MM/yyyy HH:mm") },
                 novo = c == null ? null : new { sha = c.Sha[..7], data = c.Date.ToLocalTime().ToString("dd/MM/yyyy HH:mm"), msg = c.Message },

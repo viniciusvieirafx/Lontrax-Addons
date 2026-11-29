@@ -151,6 +151,16 @@ sealed class GitHubClient
         return list;
     }
 
+    /// <summary>Newest commit of a branch that changed one file (null if the file never changed there).</summary>
+    public async Task<CommitInfo?> GetLastCommitOfPath(string repo, string path, string gitRef)
+    {
+        using var res = await Send(Api($"/repos/{repo}/commits?sha={Uri.EscapeDataString(gitRef)}&path={Uri.EscapeDataString(path)}&per_page=1"));
+        var arr = JsonNode.Parse(await res.Content.ReadAsStringAsync())!.AsArray();
+        if (arr.Count == 0 || arr[0] is not JsonNode j) return null;
+        var date = DateTimeOffset.TryParse((string?)j["commit"]?["committer"]?["date"], out var d) ? d : DateTimeOffset.MinValue;
+        return new CommitInfo((string)j["sha"]!, ((string?)j["commit"]?["message"] ?? "").Split('\n')[0], date);
+    }
+
     public sealed record ReleaseInfo(Version Version, string Tag, long AssetId, string AssetName);
 
     /// <summary>Latest release of the app (its .exe is attached as an asset).</summary>
