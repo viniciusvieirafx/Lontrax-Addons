@@ -186,7 +186,7 @@
     {
       "id": "lontracheck",
       "nome": "Lontra Check - Recarga das habilidades",
-      "descricao": "Mostra os segundos da recarga em cima de cada habilidade. Se você apertar uma magia que ainda não voltou, aparece na tela o ícone dela e o tempo que falta. Funciona só de instalar; opções em /lc.",
+      "descricao": "Mostra os segundos da recarga em cima de cada habilidade. Se você apertar uma magia que ainda não voltou, aparece na tela o ícone dela e o tempo que falta. Funciona só de instalar; opções em /lcheck.",
       "repo": "LontraxWoW/LontraCheck",
       "ref": "main",
       "pasta": "LontraCheck",
