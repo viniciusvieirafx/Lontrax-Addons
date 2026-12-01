@@ -128,3 +128,24 @@
 .fr-card.fav:not(.eu) { border-color: rgba(244,220,152,.7); box-shadow: 0 0 0 1px rgba(244,220,152,.25), 0 8px 22px rgba(0,0,0,.35); }
 .fr-card.escondido { opacity: .6; }
 .fr-card.escondido:hover { opacity: 1; }
+
+/* função: tanque / curador / dano (marca escolhida pela pessoa) */
+.fr-role {
+  position: absolute; z-index: 2; top: 56px; right: 10px; width: 38px; height: 38px; border-radius: 50%;
+  display: grid; place-items: center; box-shadow: 0 0 0 2px rgba(0,0,0,.55), 0 3px 8px rgba(0,0,0,.6);
+}
+.fr-role svg { width: 20px; height: 20px; fill: #fff; filter: drop-shadow(0 1px 1px rgba(0,0,0,.6)); }
+.fr-role.tank { background: radial-gradient(circle at 35% 30%, #6fa8ff, #1f4fa8); }
+.fr-role.healer { background: radial-gradient(circle at 35% 30%, #8be39a, #1d7a34); }
+.fr-role.dps { background: radial-gradient(circle at 35% 30%, #ff8a73, #a12a1c); }
+.fr-roles { display: flex; gap: 6px; margin-top: 4px; }
+.fr-rbtn {
+  flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 4px 6px; border-radius: 8px; cursor: pointer;
+  font: 700 11px var(--sans); color: var(--muted); background: rgba(8,17,41,.6); border: 1px solid rgba(217,180,90,.2);
+  transition: color .15s, border-color .15s, background .15s;
+}
+.fr-rbtn svg { width: 13px; height: 13px; fill: currentColor; flex: none; }
+.fr-rbtn:hover { color: var(--text); border-color: rgba(217,180,90,.55); }
+.fr-rbtn.tank.on { color: #fff; background: #1f4fa8; border-color: #6fa8ff; }
+.fr-rbtn.healer.on { color: #fff; background: #1d7a34; border-color: #8be39a; }
+.fr-rbtn.dps.on { color: #fff; background: #a12a1c; border-color: #ff8a73; }

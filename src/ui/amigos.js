@@ -33,6 +33,27 @@
   const favs = loadSet("lontrax.fr.fav");
   const hidden = loadSet("lontrax.fr.hidden");
   const saveSet = (k, s) => LS(k, JSON.stringify([...s]));
+  // função de cada personagem (tanque / curador / dano), escolhida por você e guardada no app
+  const roles = (() => { try { return JSON.parse(LS("lontrax.fr.role") || "{}") || {}; } catch (e) { return {}; } })();
+  let roleF = LS("lontrax.fr.roleF") || "";
+  const ICON = {
+    tank: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"/></svg>',
+    healer: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg>',
+    dps: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l7.5 7.5-1.6 1.6 1.4 1.4L12 12l1.7 1.5 1.4-1.4-1.6-1.6L21 3h-3.5L12 8.5 6.5 3zM5 15.6 3.6 17l2 2L4 20.6 5.4 22 7 20.4l2 2 1.4-1.4zm14 0-5.4 5.4 1.4 1.4 2-2 1.6 1.6 1.4-1.4-1.6-1.6 2-2z"/></svg>',
+  };
+  const ROLE = { tank: "Tanque", healer: "Curador", dps: "Dano" };
+  // o que cada classe pode fazer (classe desconhecida: tudo)
+  const CAN = {
+    WARRIOR: ["tank", "dps"], PALADIN: ["tank", "healer", "dps"], DRUID: ["tank", "healer", "dps"],
+    PRIEST: ["healer", "dps"], SHAMAN: ["healer", "dps"], MONK: ["tank", "healer", "dps"],
+    DEATHKNIGHT: ["tank", "dps"], DEMONHUNTER: ["tank", "dps"], EVOKER: ["healer", "dps"],
+    ROGUE: ["dps"], MAGE: ["dps"], WARLOCK: ["dps"], HUNTER: ["dps"],
+  };
+  const canDo = (f) => CAN[f.classeEn] || ["tank", "healer", "dps"];
+  const roleOf = (f) => (roles[f.slug] && canDo(f).includes(roles[f.slug]) ? roles[f.slug] : "");
+  // a foto da Blizzard muda quando a pessoa sai do jogo (já vem com o transmog): pede de novo a cada login, ou uma vez por dia
+  const dia = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+  const picUrl = (f) => f.boneco + (f.boneco.includes("?") ? "&" : "?") + "v=" + (f.ultimoLogin || dia);
 
   function ago(unix) {
     if (!unix) return "";
@@ -83,7 +104,8 @@
         ${f.eu ? `<div class="fr-me">Você</div>` : ""}
         <div class="fr-pic">
           <div class="fr-initial">${initial}</div>
-          ${f.boneco ? `<img class="fr-boneco" alt="" loading="lazy" src="${esc(f.boneco)}">` : ""}
+          ${f.boneco ? `<img class="fr-boneco" alt="" loading="lazy" src="${esc(picUrl(f))}">` : ""}
+          ${roleOf(f) ? `<div class="fr-role ${roleOf(f)}" title="${ROLE[roleOf(f)]}">${ICON[roleOf(f)]}</div>` : ""}
           <div class="fr-lvl" title="Nível">${f.nivel || "?"}</div>
           ${CLASS_COLOR[f.classeEn] ? `<img class="fr-cls" alt="${esc(f.classe || "")}" title="${esc(f.classe || "")}" src="classe-${f.classeEn}.png">` : ""}
           <div class="fr-badges">${badges.join("")}</div>
@@ -96,6 +118,9 @@
           <div class="fr-status">${status}</div>
           ${spark(f.historico, max)}
           ${f.nota ? `<div class="fr-note">“${esc(f.nota)}”</div>` : ""}
+          <div class="fr-roles" role="group" aria-label="Função">
+            ${canDo(f).map((r) => `<button type="button" class="fr-rbtn ${r}${roleOf(f) === r ? " on" : ""}" data-role="${r}" data-slug="${esc(f.slug)}" title="${ROLE[r]}" aria-pressed="${roleOf(f) === r}">${ICON[r]}<span>${ROLE[r]}</span></button>`).join("")}
+          </div>
           <div class="fr-actions">
             ${f.eu ? "" : `<button type="button" class="fr-act fav${favs.has(f.slug) ? " on" : ""}" data-act="fav" data-slug="${esc(f.slug)}">${favs.has(f.slug) ? "★ Favorito" : "☆ Favoritar"}</button>`}
             <button type="button" class="fr-act hide" data-act="hide" data-slug="${esc(f.slug)}">${hidden.has(f.slug) ? "Mostrar de novo" : "Esconder"}</button>
@@ -146,6 +171,7 @@
     if (filter === "online") list = list.filter((f) => f.online);
     if (filter === "upando") list = list.filter((f) => f.ganhou7 > 0 || f.ganhou30 > 0);
     if (classF) list = list.filter((f) => f.classeEn === classF);
+    if (roleF) list = list.filter((f) => roleOf(f) === roleF);
     if (search) {
       const q = norm(search);
       list = list.filter((f) => norm([f.nome, f.sobrenome, f.conta, f.nota].filter(Boolean).join(" ")).includes(q));
@@ -162,7 +188,8 @@
     list.sort((a, b) => rank(b) - rank(a) || by(a, b)); // você, depois os favoritos, depois o resto
     grid.innerHTML = list.length ? list.map((f) => card(f, max)).join("") :
       `<div class="fr-none">${filter === "escondidos" ? "Ninguém escondido. Para esconder alguém, clique em <b>Esconder</b> no cartão." :
-        filter === "favoritos" ? "Nenhum favorito ainda. Clique em <b>☆ Favoritar</b> no cartão de um amigo." : "Ninguém aqui com esse filtro."}</div>`;
+        filter === "favoritos" ? "Nenhum favorito ainda. Clique em <b>☆ Favoritar</b> no cartão de um amigo." :
+        roleF ? `Ninguém marcado como <b>${ROLE[roleF]}</b>. Marque no cartão de cada amigo (os botões acima de Favoritar).` : "Ninguém aqui com esse filtro."}</div>`;
     // boneco que não carregar (personagem novo ainda sem foto na Blizzard): fica a inicial
     grid.querySelectorAll(".fr-badge.bnet").forEach((b) => b.addEventListener("click", () => {
       const open = b.classList.toggle("open");
@@ -187,6 +214,13 @@
   setFilter(filter);
   // ações dos cartões (um ouvinte só, vale para os cartões redesenhados)
   $("fr-grid").addEventListener("click", (e) => {
+    const r = e.target.closest(".fr-rbtn");
+    if (r) {
+      // clicar na função marcada de novo tira a marca
+      if (roles[r.dataset.slug] === r.dataset.role) delete roles[r.dataset.slug]; else roles[r.dataset.slug] = r.dataset.role;
+      LS("lontrax.fr.role", JSON.stringify(roles));
+      return render();
+    }
     const b = e.target.closest(".fr-act");
     if (!b) return;
     const slug = b.dataset.slug;
@@ -213,6 +247,8 @@
     sel.value = seen.has(classF) ? classF : "";
   }
   $("fr-class").addEventListener("change", (e) => { classF = e.target.value; LS("lontrax.fr.class", classF); render(); });
+  $("fr-role").value = roleF;
+  $("fr-role").addEventListener("change", (e) => { roleF = e.target.value; LS("lontrax.fr.roleF", roleF); render(); });
   $("fr-sort").value = sort;
   $("fr-sort").addEventListener("change", (e) => { sort = e.target.value; LS("lontrax.fr.sort", sort); render(); });
 
