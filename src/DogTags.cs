@@ -59,6 +59,20 @@ static class DogTags
         return (byGuid.Values.Cast<object?>().ToList(), found, updated);
     }
 
+    /// <summary>When the addon itself turned the combat log on (LontraxDogTagsDB.logs, unix time), for the cleanup.</summary>
+    public static List<double> LogStarts(string? addOnsPath)
+    {
+        var list = new List<double>();
+        foreach (var file in Files(addOnsPath))
+            try
+            {
+                var db = Lua.ParseAssignment(File.ReadAllText(file, Encoding.UTF8), DbName);
+                if (db?.GetValueOrDefault("logs") is Dictionary<object, object?> logs) list.AddRange(logs.Values.OfType<double>());
+            }
+            catch { }
+        return list;
+    }
+
     static double Num(Dictionary<string, object?> d, string k) => d.GetValueOrDefault(k) is double v ? v : 0;
 
     /// <summary>Lua table → JSON-friendly value: 1..n keys become a list, anything else an object with string keys.</summary>

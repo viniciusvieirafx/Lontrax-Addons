@@ -34,6 +34,32 @@ static class SelfTest
         catch (Exception ex) { W("FAIL " + ex); return 1; }
     }
 
+    /// <summary>"--selftest-kills &lt;log&gt; &lt;AddOns folder&gt;": saved kills + combat log, only reads (twice: the second must be the same).</summary>
+    public static int RunKills(string logPath, string addOns)
+    {
+        var log = new StringBuilder();
+        try
+        {
+            for (var pass = 1; pass <= 2; pass++)
+            {
+                var watch = System.Diagnostics.Stopwatch.StartNew();
+                var (chars, found, updated) = DogTags.Read(addOns);
+                var live = CombatLog.Apply(addOns, chars);
+                log.AppendLine($"pass {pass}: found {found} | saved {updated:HH:mm:ss} | live {live:HH:mm:ss} | {watch.ElapsedMilliseconds} ms");
+                foreach (var c in chars.Cast<Dictionary<string, object?>>())
+                {
+                    log.AppendLine($"{c["nome"]}: " + JsonSerializer.Serialize(c["totais"]) + " sequencia " + c.GetValueOrDefault("sequenciaAtual"));
+                    foreach (var e in (c["feed"] as List<object?> ?? new()).Cast<Dictionary<string, object?>>().Where(e => e.ContainsKey("aoVivo")))
+                        log.AppendLine("  " + DateTimeOffset.FromUnixTimeSeconds((long)(double)e["t"]!).LocalDateTime.ToString("HH:mm:ss") + " " + JsonSerializer.Serialize(e));
+                }
+            }
+            log.AppendLine("would clean: " + string.Join(", ", CombatLog.Old(addOns, DogTags.LogStarts(addOns), DateTime.Now).Select(Path.GetFileName)));
+            File.WriteAllText(logPath, log.ToString());
+            return 0;
+        }
+        catch (Exception ex) { File.WriteAllText(logPath, log + "FAIL " + ex); return 1; }
+    }
+
     /// <summary>"--selftest-market &lt;log&gt; &lt;keys file&gt; &lt;house&gt;": recipes + prices + profit, no window.
     /// Use LONTRAX_DATA so the cache goes to a test folder.</summary>
     public static async Task<int> RunMarket(string logPath, string keysFile, int house)

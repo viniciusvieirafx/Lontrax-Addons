@@ -92,7 +92,7 @@
         <span class="kl-when-row">${esc(when(e.t))}</span>
         <span class="kl-verb">${esc(e.tipo === "morte" ? "Morto por" : "Matou")}</span>
         ${clsIcon(e)}
-        <b class="kl-name">${esc(fullName(e))}${e.multi >= 2 ? ` <span class="kl-multi">${esc(multiName(e.multi))}</span>` : ""}</b>
+        <b class="kl-name">${esc(fullName(e))}${e.multi >= 2 ? ` <span class="kl-multi">${esc(multiName(e.multi))}</span>` : ""}${e.aoVivo ? ` <span class="kl-live" title="Veio do log do jogo. Classe, raça e nível chegam no próximo /reload.">ao vivo</span>` : ""}</b>
         <span class="kl-meta">${[e.nivel ? "nível " + e.nivel : "", e.raca, e.faccao === "Horde" ? "Horda" : e.faccao === "Alliance" ? "Aliança" : ""].filter(Boolean).map(esc).join(" · ")}</span>
         <span class="kl-where">${esc([e.subzona, e.zona].filter(Boolean).join(", "))}${e.habilidade ? ` · <i>${esc(e.habilidade)}</i>` : ""}</span>
       </li>`;
@@ -176,7 +176,9 @@
     renderStats(cur);
     $("kl-sort").hidden = view !== "tags";
     body.innerHTML = view === "tags" ? tagsHtml(cur) : view === "rivais" ? rivaisHtml(cur) : feedHtml(cur);
-    $("kl-when").textContent = data.atualizado ? `Dados do jogo de ${data.atualizado} (atualiza com /reload ou ao sair do jogo)` : "";
+    $("kl-when").textContent = data.aoVivo
+      ? `Ao vivo até ${data.aoVivo} (o jogo grava a cada 5 minutos, sem /reload)`
+      : data.atualizado ? `Dados do jogo de ${data.atualizado} (atualiza com /reload ou ao sair do jogo)` : "";
   }
 
   $("kl-chars").addEventListener("click", (e) => {

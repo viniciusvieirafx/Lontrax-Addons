@@ -19,6 +19,8 @@ sealed class MainForm : Form
     readonly Dictionary<string, (string AddonSha, GitHubClient.CommitInfo? Banner)> bannerCommits = new();
     CancellationTokenSource? loginCts;
     bool busy;
+    /// <summary>Last cleanup of old combat logs (once a day, when the Kills tab is open).</summary>
+    DateTime logsCleaned;
 
     // ---------- tray: the app keeps running next to the clock and checks for updates ----------
     readonly NotifyIcon tray = new();
@@ -365,8 +367,16 @@ sealed class MainForm : Form
                 // ---------- Kills (Lontrax Dog Tags) ----------
                 case "kills":
                     {
-                        var (chars, found, updated) = DogTags.Read(settings.AddOnsPath);
-                        Post(new { type = "kills", chars, achou = found, addon = DogTags.AddonState(settings.AddOnsPath), atualizado = updated?.ToString("dd/MM HH:mm") });
+                        var path = settings.AddOnsPath;
+                        // the log can have many MB: read it outside the window's thread
+                        var (chars, found, updated, live) = await Task.Run(() =>
+                        {
+                            var (c, f, u) = DogTags.Read(path);
+                            var l = CombatLog.Apply(path, c);
+                            if (logsCleaned.Date != DateTime.Today) { logsCleaned = DateTime.Now; CombatLog.Clean(path, DogTags.LogStarts(path)); }
+                            return (c, f, u, l);
+                        });
+                        Post(new { type = "kills", chars, achou = found, addon = DogTags.AddonState(path), atualizado = updated?.ToString("dd/MM HH:mm"), aoVivo = live?.ToString("dd/MM HH:mm") });
                         break;
                     }
 

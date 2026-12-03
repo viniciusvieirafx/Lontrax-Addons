@@ -15,6 +15,8 @@ static class Program
             return SelfTest.RunGameScan(args[1], args[2], int.Parse(args[3]));
         if (args.Length >= 4 && args[0] == "--selftest-gameprices")
             return SelfTest.RunGamePrices(args[1], args[2], int.Parse(args[3]));
+        if (args.Length >= 3 && args[0] == "--selftest-kills")
+            return SelfTest.RunKills(args[1], args[2]);
         if (args.Length >= 2 && args[0] == "--selftest-update")
             return SelfTest.RunUpdate(args[1]).GetAwaiter().GetResult();
 
