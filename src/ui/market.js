@@ -69,7 +69,7 @@
     document.querySelectorAll(".tab-pane").forEach((p) => (p.hidden = p.id !== "tab-" + name));
     document.dispatchEvent(new CustomEvent("lontrax-tab", { detail: name }));
     LS("lontrax.tab", name);
-    if (name === "mercado" && !started) { started = true; send("ahInit"); }
+    if (name === "mercado" && !started) { started = true; send("ahInit"); send("ahVigia"); }
   }
   document.querySelectorAll(".tab-btn").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
 
@@ -326,11 +326,13 @@
       <span class="k total">Lucro por craft</span><span class="total ${r.lucro > 0 ? "pos" : "neg"}">${money(r.lucro)}</span>
     </div>`;
     const spike = r.vendaAgora != null && r.venda != null && r.venda < r.vendaAgora * 0.9;
+    h += `<div class="row"><button class="btn ghost sm" id="ah-vigiar" type="button" title="Pôr na lista de desejos: eu aviso quando o preço chegar no que você quer">⭐ Vigiar este item</button></div>`;
     h += `<p class="note">${r.aVenda} à venda em ${r.anuncios} anúncio(s).${spike ? " O preço de agora está muito acima do normal dos últimos dias (mais que o dobro), então a conta usa um preço mais seguro." : ""}${r.aVenda < 3 ? " Pouca oferta: o preço pode ser de uma pessoa só, venda com cuidado." : ""}</p>`;
     h += `<h5>Preço nos últimos dias</h5><div id="ah-chart">${chart(history.item === r.item ? history.pontos : null)}</div>`;
     h += `<p class="note">"Mercado" é a média dos 15% mais baratos (ignora um anúncio isolado muito barato). Materiais de NPC usam o preço do vendedor.</p>`;
     d.innerHTML = h;
     $("ah-close").addEventListener("click", () => { selected = null; renderRows(); renderDetail(); });
+    $("ah-vigiar").addEventListener("click", () => openVigia({ id: r.item, nome: r.nome, tipo: "vender", preco: r.vendaAgora ?? r.venda ?? 0 }));
     $("ah-qty").addEventListener("change", (e) => {
       craftQty = Math.min(999, Math.max(1, parseInt(e.target.value, 10) || 1));
       renderDetail();
@@ -503,6 +505,108 @@
     }));
   }
 
+  // ---------- lista de desejos (até 10 itens com preço alvo) ----------
+  let vigia = { lista: [], max: 10 }, vigiaNomes = [], vigiaOpen = false, vigiaPick = null;
+  const vName = (v) => (lang === "en" && EN && EN.itens[v.item ?? v.id]) || v.nome;
+  const toCopper = (g, s, c) => (parseInt(g || "0", 10) || 0) * 10000 + Math.min(99, parseInt(s || "0", 10) || 0) * 100 + Math.min(99, parseInt(c || "0", 10) || 0);
+
+  function openVigia(add) {
+    vigiaOpen = true;
+    $("ah-vigia").hidden = false;
+    send("ahVigia");
+    if (add) pickVigia(add);
+    renderVigia();
+    setTimeout(() => $("vigia-search").focus(), 50);
+  }
+  function closeVigia() { vigiaOpen = false; $("ah-vigia").hidden = true; $("vigia-results").hidden = true; }
+
+  function saveVigia(list) {
+    vigia.lista = list;
+    send("ahVigiaSet", { lista: list.map((v) => ({ item: v.item, nome: v.nome, tipo: v.tipo, preco: v.preco })) });
+    renderVigia();
+  }
+
+  function pickVigia(it) {
+    vigiaPick = { id: it.id, nome: it.nome };
+    $("vigia-search").value = vName({ id: it.id, nome: it.nome });
+    $("vigia-results").hidden = true;
+    if (it.tipo) $("vigia-tipo").value = it.tipo;
+    if (it.preco) {
+      $("vigia-g").value = Math.floor(it.preco / 10000) || "";
+      $("vigia-s").value = Math.floor(it.preco / 100) % 100 || "";
+      $("vigia-c").value = it.preco % 100 || "";
+    }
+    updateAddBtn();
+  }
+  function updateAddBtn() {
+    const price = toCopper($("vigia-g").value, $("vigia-s").value, $("vigia-c").value);
+    $("vigia-add").disabled = !vigiaPick || price <= 0 || vigia.lista.length >= (vigia.max || 10);
+  }
+
+  function searchVigia() {
+    const q = $("vigia-search").value.trim().toLowerCase();
+    vigiaPick = null; updateAddBtn();
+    const box = $("vigia-results");
+    if (q.length < 2) { box.hidden = true; return; }
+    const hits = [];
+    for (const n of vigiaNomes) {
+      const pt = n.nome.toLowerCase(), en = EN && EN.itens[n.id] ? EN.itens[n.id].toLowerCase() : "";
+      if (pt.includes(q) || en.includes(q)) hits.push(n);
+      if (hits.length >= 12) break;
+    }
+    box.innerHTML = hits.length ? hits.map((n, i) => `<button type="button" data-i="${i}">${esc(vName({ id: n.id, nome: n.nome }))}</button>`).join("")
+      : '<p class="flat">Nenhum item com esse nome. Dica: itens que você tem na mochila também aparecem (depois do /reload no jogo).</p>';
+    box.hidden = false;
+    box.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => pickVigia(hits[+b.dataset.i])));
+  }
+
+  function renderVigia() {
+    const n = vigia.lista.length, max = vigia.max || 10;
+    const badge = $("ah-vigia-n");
+    const hit = vigia.lista.filter((v) => v.bateu).length;
+    badge.hidden = n === 0;
+    badge.textContent = hit ? `${hit} ✓` : n;
+    badge.classList.toggle("hit", hit > 0);
+    if (!vigiaOpen) return;
+    updateAddBtn();
+    const body = $("ah-vigia-body");
+    if (!n) { body.innerHTML = `<p class="note">Sua lista está vazia. Procure um item acima, escolha o preço e clique em <b>Adicionar</b>. Também dá para clicar em <b>⭐ Vigiar</b> no painel de um item da tabela.</p>`; return; }
+    let h = `<div class="bags-wrap"><table class="bags-table vigia-table"><thead><tr><th>Item</th><th>Quero</th><th class="num">Meu preço</th><th class="num">Mais barato agora</th><th>Situação</th><th></th></tr></thead><tbody>`;
+    vigia.lista.forEach((v, i) => {
+      const quer = v.tipo === "vender" ? "vender por ≥" : "comprar por ≤";
+      const sit = v.agora == null ? '<span class="flat">ninguém vendendo agora</span>'
+        : v.bateu ? `<span class="vigia-ok">✓ Chegou no seu preço!</span>`
+        : `<span class="flat">falta ${money(Math.abs(v.agora - v.preco))}</span>`;
+      h += `<tr class="${v.bateu ? "vigia-hit" : ""}"><td>${esc(vName(v))}</td><td>${quer}</td><td class="num">${money(v.preco, { full: true })}</td>
+        <td class="num">${v.agora == null ? "—" : money(v.agora, { full: true })}${v.agora != null ? ` <span class="flat">(${v.aVenda} à venda)</span>` : ""}</td>
+        <td>${sit}</td><td class="num"><button class="link small" type="button" data-edit="${i}">Mudar</button> <button class="vigia-x" type="button" data-del="${i}" title="Tirar da lista">×</button></td></tr>`;
+    });
+    h += `</tbody></table></div><p class="note">${n} de ${max} itens${vigia.atualizado ? ` · preços de ${esc(vigia.atualizado)}` : ""}. No jogo o aviso chega quando você entra ou dá <b>/reload</b> (o jogo não acessa a internet); digite <b>/vigiar</b> para ver a lista lá dentro.</p>`;
+    body.innerHTML = h;
+    body.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", () => saveVigia(vigia.lista.filter((_, i) => i !== +b.dataset.del))));
+    body.querySelectorAll("[data-edit]").forEach((b) => b.addEventListener("click", () => {
+      const v = vigia.lista[+b.dataset.edit];
+      vigia.lista = vigia.lista.filter((_, i) => i !== +b.dataset.edit);
+      pickVigia({ id: v.item, nome: v.nome, tipo: v.tipo, preco: v.preco });
+      saveVigia(vigia.lista);
+    }));
+  }
+
+  $("ah-vigia-open").addEventListener("click", () => openVigia());
+  $("ah-vigia-close").addEventListener("click", closeVigia);
+  $("vigia-search").addEventListener("input", searchVigia);
+  ["vigia-g", "vigia-s", "vigia-c"].forEach((id) => $(id).addEventListener("input", updateAddBtn));
+  $("vigia-add").addEventListener("click", () => {
+    if (!vigiaPick) return;
+    const v = { item: vigiaPick.id, nome: vigiaPick.nome, tipo: $("vigia-tipo").value, preco: toCopper($("vigia-g").value, $("vigia-s").value, $("vigia-c").value) };
+    if (v.preco <= 0) return;
+    const list = vigia.lista.filter((x) => !(x.item === v.item && x.tipo === v.tipo));
+    list.push(v);
+    vigiaPick = null;
+    ["vigia-search", "vigia-g", "vigia-s", "vigia-c"].forEach((id) => ($(id).value = ""));
+    saveVigia(list.slice(0, vigia.max || 10));
+  });
+
   // ---------- events ----------
   $("ah-bags-open").addEventListener("click", openBags);
   $("ah-bags-close").addEventListener("click", closeBags);
@@ -562,6 +666,14 @@
       case "ahState": st = m; $("ah-save-keys").disabled = false; renderState(); if (!rows.length) renderRows(); break;
       case "ahRows": setRows(m.rows); renderRows(); renderDetail(); break;
       case "ahBags": bags = m; if (bagsOpen) renderBags(); break;
+      case "ahVigia":
+        vigia = { lista: m.lista || [], max: m.max || 10, atualizado: m.atualizado };
+        if (m.nomes) {
+          const seen = new Set();
+          vigiaNomes = m.nomes.filter((n) => !seen.has(n.id) && seen.add(n.id)).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+        }
+        renderVigia();
+        break;
       case "ahNames":
         try { EN = JSON.parse(m.json); } catch (e) { EN = null; }
         if (st.hasKeys !== undefined) { renderState(); renderRows(); renderDetail(); }
@@ -621,6 +733,12 @@
       mk(4, "Braçadeiras Barbarescas", 7025, 29600, 60, 29000, null, 140),
       mk(5, "Perneiras Escorpídeas Resistentes", 19470, 44000, 6, 40000),
     ]);
+    vigia = { max: 10, atualizado: "14/12 10:26", lista: [
+      { item: 2318, nome: "Couro Leve", tipo: "comprar", preco: 35, agora: 40, aVenda: 812, bateu: false },
+      { item: 7371, nome: "Aljava Pesada", tipo: "vender", preco: 2500, agora: 2637, aVenda: 62, bateu: true },
+      { item: 2447, nome: "Florpaz", tipo: "comprar", preco: 50, agora: null, aVenda: 0, bateu: false } ] };
+    vigiaNomes = [[2318, "Couro Leve"], [2319, "Couro Médio"], [2447, "Florpaz"], [7371, "Aljava Pesada"], [2589, "Tecido de Linho"]].map(([id, nome]) => ({ id, nome }));
+    renderVigia();
     showTab("mercado");
     renderState(); renderRows();
     selected = 1; renderDetail();

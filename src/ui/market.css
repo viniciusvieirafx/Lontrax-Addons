@@ -260,3 +260,27 @@ body.paused .medal { animation-play-state: paused; }
 .best-go:hover { filter: brightness(1.1); }
 .ah-table tbody tr.best { background: rgba(217,180,90,.20); box-shadow: inset 3px 0 0 var(--gold-hi); }
 .ah-table tbody tr.best:hover { filter: brightness(1.15); }
+
+/* ---------- lista de desejos ---------- */
+.vigia-n { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 4px; border-radius: 9px; background: rgba(5,10,24,.6); font-size: 11px; line-height: 17px; text-align: center; }
+.vigia-n.hit { background: #2f8f46; color: #fff; }
+.vigia-box { max-width: 900px; }
+.vigia-intro { margin: 0 0 12px; color: var(--muted); }
+.vigia-add { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.vigia-find { position: relative; flex: 1 1 240px; min-width: 200px; }
+.vigia-find .ah-search { width: 100%; max-width: none; box-sizing: border-box; }
+.vigia-results { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; right: 0; max-height: 280px; overflow: auto; background: #0c1838; border: 1px solid rgba(217,180,90,.45); border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.5); padding: 4px; }
+.vigia-results button { display: block; width: 100%; text-align: left; background: none; border: 0; color: var(--text); padding: 7px 10px; border-radius: 7px; font: 14px var(--sans); cursor: pointer; }
+.vigia-results button:hover { background: rgba(217,180,90,.15); color: var(--gold-hi); }
+.vigia-results p { margin: 6px 10px; font-size: 13px; }
+.vigia-sel { background: rgba(5,10,24,.85); color: var(--text); border: 1px solid rgba(217,180,90,.35); border-radius: 8px; padding: 7px 10px; font: 14px var(--sans); }
+.vigia-price { display: inline-flex; align-items: center; gap: 3px; }
+.vigia-price input { width: 58px; background: rgba(5,10,24,.85); color: var(--text); border: 1px solid rgba(217,180,90,.35); border-radius: 8px; padding: 7px 6px; font: 14px var(--sans); text-align: right; }
+.vigia-price input:nth-of-type(n+2) { width: 44px; }
+.vigia-price i { font-style: normal; font-weight: 700; font-size: 12px; margin-right: 4px; }
+.vigia-price i.g { color: #ffd200; } .vigia-price i.s { color: #c7c7cf; } .vigia-price i.c { color: #eda55f; }
+.vigia-table tr.vigia-hit td { background: rgba(47,143,70,.14); }
+.vigia-table tr.vigia-hit td:first-child { box-shadow: inset 3px 0 0 #3fbf5f; }
+.vigia-ok { color: #6fe08a; font-weight: 700; }
+.vigia-x { background: none; border: 0; color: #e5736b; font-size: 18px; line-height: 1; cursor: pointer; padding: 0 4px; }
+.vigia-x:hover { color: #ff9a92; }

@@ -208,7 +208,7 @@ static class SelfTest
             if (wrote) fails++;
             Directory.CreateDirectory(folder);
             File.WriteAllText(toc, "## Title: test");
-            wrote = GamePrices.Write(addOns, snap, "Aliança 1 (casa " + house + ")");
+            wrote = GamePrices.Write(addOns, snap, "Aliança 1 (casa " + house + ")", new List<Market.Vigia> { new() { item = 2318, nome = "Couro \"Leve\"", tipo = "comprar", preco = 35 }, new() { item = 7371, nome = "Aljava", tipo = "vender", preco = 2500 } });
             var file = GamePrices.PricesFile(addOns)!;
             W($"with addon: wrote={wrote} size={new FileInfo(file).Length} bytes");
             if (!wrote) fails++;

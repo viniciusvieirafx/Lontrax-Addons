@@ -53,7 +53,7 @@ static class GamePrices
     }
 
     /// <summary>Builds the Lua text (separate so the self test can check it).</summary>
-    public static string BuildLua(Snapshot snap, string houseName, DateTimeOffset now)
+    public static string BuildLua(Snapshot snap, string houseName, DateTimeOffset now, IReadOnlyList<Market.Vigia>? vigia = null)
     {
         var inv = CultureInfo.InvariantCulture;
         var sb = new StringBuilder(snap.Prices.Count * 24 + 512);
@@ -84,16 +84,23 @@ static class GamePrices
             n++;
         }
         if (n > 0) sb.Append("end f() end\n");
+        // Lista de desejos: o addon avisa dentro do jogo quando o preço chega no que a pessoa quer.
+        sb.Append("LontraxMercadoPrecos.vigia = {\n");
+        foreach (var v in vigia ?? Array.Empty<Market.Vigia>())
+            sb.Append("  { id = ").Append(v.item.ToString(inv)).Append(", nome = \"").Append(LuaEscape(v.nome))
+              .Append("\", tipo = \"").Append(v.tipo == "vender" ? "vender" : "comprar").Append("\", preco = ")
+              .Append(v.preco.ToString(inv)).Append(" },\n");
+        sb.Append("}\n");
         return sb.ToString();
     }
 
     /// <summary>Writes the prices file if Lontrax Mercado is installed. Returns true when written.</summary>
-    public static bool Write(string? addOnsPath, Snapshot? snap, string houseName)
+    public static bool Write(string? addOnsPath, Snapshot? snap, string houseName, IReadOnlyList<Market.Vigia>? vigia = null)
     {
         if (snap == null || snap.Prices.Count == 0 || !AddonInstalled(addOnsPath)) return false;
         var file = PricesFile(addOnsPath)!;
         var tmp = file + ".tmp";
-        File.WriteAllText(tmp, BuildLua(snap, houseName, DateTimeOffset.UtcNow), new UTF8Encoding(false));
+        File.WriteAllText(tmp, BuildLua(snap, houseName, DateTimeOffset.UtcNow, vigia), new UTF8Encoding(false));
         File.Move(tmp, file, overwrite: true);
         return true;
     }

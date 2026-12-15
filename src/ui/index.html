@@ -207,6 +207,7 @@
         </label>
         <button class="link small" id="ah-which" type="button">Qual é a minha?</button>
         <button class="btn gold sm" id="ah-bags-open" type="button">🎒 Minha mochila</button>
+        <button class="btn gold sm" id="ah-vigia-open" type="button" title="Até 10 itens: eu aviso quando o preço chegar no que você quer">⭐ Lista de desejos <span class="vigia-n" id="ah-vigia-n" hidden></span></button>
         <span class="ah-status" id="ah-status"></span>
         <div class="progress ah-progress" id="ah-progress" hidden><div class="bar"></div></div>
         <button class="btn ghost sm" id="ah-refresh" type="button"><span class="i-refresh"></span> Atualizar preços</button>
@@ -267,6 +268,28 @@
         <button class="ah-close" id="ah-bags-close" type="button" title="Fechar">×</button>
         <h3 class="pane-title">O que vale a pena vender?</h3>
         <div id="ah-bags-body"><p class="waiting"><span class="spinner"></span> Lendo suas bolsas…</p></div>
+      </div>
+    </div>
+
+    <div class="modal" id="ah-vigia" hidden>
+      <div class="plaque modal-box wide vigia-box">
+        <button class="ah-close" id="ah-vigia-close" type="button" title="Fechar">×</button>
+        <h3 class="pane-title">⭐ Lista de desejos</h3>
+        <p class="vigia-intro">Escolha até <b>10 itens</b> e o preço que você quer. Quando o anúncio mais barato da Casa de Leilões
+          chegar nesse preço, eu aviso <b>no Windows</b> e <b>dentro do jogo</b> (com o addon Lontrax Mercado, ao entrar ou dar <b>/reload</b>).</p>
+        <div class="vigia-add">
+          <div class="vigia-find">
+            <input id="vigia-search" class="ah-search" placeholder="Procurar item pelo nome…" spellcheck="false" autocomplete="off">
+            <div class="vigia-results" id="vigia-results" hidden></div>
+          </div>
+          <select id="vigia-tipo" class="vigia-sel">
+            <option value="comprar">Quero comprar por até</option>
+            <option value="vender">Quero vender por pelo menos</option>
+          </select>
+          <span class="vigia-price"><input type="number" min="0" id="vigia-g" placeholder="0"><i class="g">g</i><input type="number" min="0" max="99" id="vigia-s" placeholder="0"><i class="s">s</i><input type="number" min="0" max="99" id="vigia-c" placeholder="0"><i class="c">c</i></span>
+          <button class="btn gold sm" id="vigia-add" type="button" disabled>Adicionar</button>
+        </div>
+        <div id="ah-vigia-body"></div>
       </div>
     </div>
 

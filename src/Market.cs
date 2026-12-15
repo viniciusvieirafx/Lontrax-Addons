@@ -683,6 +683,35 @@ sealed class Market
         return unit;
     }
 
+    // ---------- lista de desejos ----------
+    public const int VigiaMax = 10;
+    /// <summary>One watched item. tipo "comprar" = tell me when the cheapest listing is at or below preco;
+    /// "vender" = tell me when it is at or above preco. avisado = already announced (re-armed when it moves away).</summary>
+    public sealed class Vigia
+    {
+        public int item { get; set; }
+        public string nome { get; set; } = "";
+        public string tipo { get; set; } = "comprar";
+        public long preco { get; set; }
+        public bool avisado { get; set; }
+    }
+
+    public static bool VigiaBateu(Vigia v, Price? p) =>
+        p != null && p.Min > 0 && (v.tipo == "vender" ? p.Min >= v.preco : p.Min <= v.preco);
+
+    /// <summary>Every item name the app knows (recipe items and materials), for the search box.</summary>
+    public List<object> KnownItemNames()
+    {
+        var names = new Dictionary<int, string>();
+        if (Book != null)
+            foreach (var r in Book.Professions.SelectMany(p => p.Recipes))
+            {
+                if (r.Item > 0 && r.ItemName.Length > 0) names.TryAdd(r.Item, r.ItemName);
+                foreach (var g in r.Reagents) if (g.Name.Length > 0) names.TryAdd(g.Id, g.Name);
+            }
+        return names.Select(kv => (object)new { id = kv.Key, nome = kv.Value }).ToList();
+    }
+
     // ---------- profit ----------
     public sealed record ReagentRow(int id, string nome, int qtd, long? preco, string fonte, int aVenda);
     public sealed record Row(int receita, string nome, string profissao, string categoria, int item, double qtdFeita,

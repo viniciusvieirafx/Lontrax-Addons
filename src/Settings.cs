@@ -31,6 +31,8 @@ sealed class Settings
     public bool AhOnlyKnown { get; set; } = true;
     /// <summary>Recipe ids already announced, with the hour they were announced (no repeat for 6 h).</summary>
     public Dictionary<int, long> AhAlerted { get; set; } = new();
+    /// <summary>Lista de desejos: até 10 itens com o preço que a pessoa quer pagar (comprar) ou receber (vender).</summary>
+    public List<Market.Vigia> AhVigia { get; set; } = new();
 
     static string FilePath => Path.Combine(Config.DataDir, "config.json");
     static readonly JsonSerializerOptions Json = new() { WriteIndented = true };

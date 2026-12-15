@@ -493,6 +493,38 @@ sealed class MainForm : Form
                     await RunMarket("comparar", async () => cmp = await market.CompareHouses(fac, MarketProgress("comparar")));
                     if (cmp != null) Post(new { type = "ahCompare", faction = fac, casas = cmp });
                     break;
+                case "ahVigia":
+                    SendVigia(withNames: true);
+                    break;
+                case "ahVigiaSet":
+                    {
+                        var old = settings.AhVigia.ToDictionary(v => (v.item, v.tipo), v => v);
+                        var nova = new List<Market.Vigia>();
+                        foreach (var x in m!["lista"]!.AsArray())
+                        {
+                            var v = new Market.Vigia
+                            {
+                                item = (int)x!["item"]!,
+                                nome = ((string?)x["nome"] ?? "").Trim(),
+                                tipo = (string?)x["tipo"] == "vender" ? "vender" : "comprar",
+                                preco = Math.Max(1, (long?)x["preco"] ?? 1),
+                            };
+                            if (v.item <= 0 || nova.Any(o => o.item == v.item && o.tipo == v.tipo)) continue;
+                            // Already at the price when chosen: no Windows warning for that (the list already shows it).
+                            var snapNow = settings.AhHouse is int vh ? market.GetSnapshot(vh) : null;
+                            Price? pv = null;
+                            snapNow?.Prices.TryGetValue(v.item, out pv);
+                            v.avisado = old.TryGetValue((v.item, v.tipo), out var o2) && o2.preco == v.preco ? o2.avisado : Market.VigiaBateu(v, pv);
+                            nova.Add(v);
+                            if (nova.Count >= Market.VigiaMax) break;
+                        }
+                        settings.AhVigia = nova;
+                        settings.Save();
+                        SendPricesToGame(force: true);
+                        SendVigia(withNames: false);
+                        SendMarketState();
+                        break;
+                    }
                 case "ahHistory":
                     if (settings.AhHouse is int hh)
                         Post(new { type = "ahHistory", item = (int)m!["item"]!, pontos = market.ItemHistory(hh, (int)m["item"]!) });
@@ -986,7 +1018,7 @@ sealed class MainForm : Form
             if (settings.AhHouse is not int h || market.GetSnapshot(h) is not { } snap) return false;
             var cur = GamePrices.ReadHeader(settings.AddOnsPath);
             if (!force && cur != null && cur.House == h && cur.PricesFrom >= snap.LastModified) return false;
-            return GamePrices.Write(settings.AddOnsPath, snap, HouseLabel(h));
+            return GamePrices.Write(settings.AddOnsPath, snap, HouseLabel(h), settings.AhVigia);
         }
         catch (Exception ex) { LogError("precos-jogo", ex); return false; }
     }
@@ -999,6 +1031,7 @@ sealed class MainForm : Form
         {
             if (settings.AhHouse is not int h || Bags.ReadScan(settings.AddOnsPath) is not { } scan) return false;
             if (!market.ApplyGameScan(h, scan.When, scan.Prices)) return false;
+            VigiaAlert(h);
             SendPricesToGame();
             SendMarketState();
             SendMarketRows();
@@ -1096,7 +1129,61 @@ sealed class MainForm : Form
         if (fresh || manual) SendMarketRows();
         if (manual && !fresh) Post(new { type = "ahInfo", text = "Os preços já estão em dia. A Blizzard atualiza mais ou menos de hora em hora." });
         if (fresh) MarketAlert(h);
+        VigiaAlert(h);
         await SendFriendsList();
+    }
+
+    /// <summary>The wish list with the current cheapest price of each item (and the names for the search box).</summary>
+    void SendVigia(bool withNames)
+    {
+        var snap = settings.AhHouse is int h ? market.GetSnapshot(h) : null;
+        Post(new
+        {
+            type = "ahVigia",
+            max = Market.VigiaMax,
+            atualizado = snap?.LastModified.ToLocalTime().ToString("dd/MM HH:mm"),
+            lista = settings.AhVigia.Select(v =>
+            {
+                Price? p = null;
+                snap?.Prices.TryGetValue(v.item, out p);
+                return new { v.item, v.nome, v.tipo, v.preco, agora = p?.Min, aVenda = p?.Qty ?? 0, bateu = Market.VigiaBateu(v, p) };
+            }),
+            nomes = withNames ? market.KnownItemNames().Concat(BagItemNames()).ToList() : null,
+        });
+    }
+
+    /// <summary>Names of the items in the bags noted by the in-game addon (so any of your own items can be watched).</summary>
+    IEnumerable<object> BagItemNames()
+    {
+        try
+        {
+            return Bags.Read(settings.AddOnsPath).SelectMany(c => c.bolsas.Concat(c.banco))
+                .Where(i => !i.vinc && i.nome.Length > 0).GroupBy(i => i.id).Select(g => (object)new { id = g.Key, nome = g.First().nome }).ToList();
+        }
+        catch { return Array.Empty<object>(); }
+    }
+
+    /// <summary>Windows warning when a wish-list item reaches the price; once until the price moves away again.</summary>
+    void VigiaAlert(int house)
+    {
+        if (settings.AhVigia.Count == 0 || market.GetSnapshot(house) is not { } snap) return;
+        var hits = new List<Market.Vigia>();
+        var changed = false;
+        foreach (var v in settings.AhVigia)
+        {
+            snap.Prices.TryGetValue(v.item, out var p);
+            var hit = Market.VigiaBateu(v, p);
+            if (hit && !v.avisado) { hits.Add(v); v.avisado = true; changed = true; }
+            else if (!hit && v.avisado && p != null) { v.avisado = false; changed = true; }
+        }
+        if (changed) settings.Save();
+        if (hits.Count == 0) return;
+        static string G(long c) => c >= 10000 ? $"{c / 10000}g {c / 100 % 100}s" : c >= 100 ? $"{c / 100}s {c % 100}c" : $"{c}c";
+        tray.ShowBalloonTip(10000, "Lista de desejos: chegou no seu preço!",
+            string.Join("\n", hits.Select(v => $"{(v.tipo == "vender" ? "Vender" : "Comprar")} {v.nome}: {G(snap.Prices[v.item].Min)} (você queria {(v.tipo == "vender" ? "≥" : "≤")} {G(v.preco)})")),
+            ToolTipIcon.Info);
+        Post(new { type = "ahInfo", text = "Lista de desejos: " + string.Join(", ", hits.Select(v => v.nome)) + " chegou no seu preço!" });
+        SendVigia(withNames: false);
     }
 
     void MarketAlert(int house)
