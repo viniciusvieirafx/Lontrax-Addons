@@ -278,17 +278,22 @@
         <p class="vigia-intro">Escolha até <b>10 itens</b> e o preço que você quer. Quando o anúncio mais barato da Casa de Leilões
           chegar nesse preço, eu aviso <b>no Windows</b> e <b>dentro do jogo</b> (com o addon Lontrax Mercado, ao entrar ou dar <b>/reload</b>).</p>
         <div class="vigia-add">
-          <div class="vigia-find">
-            <input id="vigia-search" class="ah-search" placeholder="Procurar item pelo nome…" spellcheck="false" autocomplete="off">
+          <div class="vigia-step vigia-find"><span class="vigia-lbl"><b>1</b> Qual item?</span>
+            <input id="vigia-search" class="ah-search" placeholder="Digite o nome do item…" spellcheck="false" autocomplete="off">
             <div class="vigia-results" id="vigia-results" hidden></div>
           </div>
-          <select id="vigia-tipo" class="vigia-sel">
-            <option value="comprar">Quero comprar por até</option>
-            <option value="vender">Quero vender por pelo menos</option>
-          </select>
-          <span class="vigia-price"><input type="number" min="0" id="vigia-g" placeholder="0"><i class="g">g</i><input type="number" min="0" max="99" id="vigia-s" placeholder="0"><i class="s">s</i><input type="number" min="0" max="99" id="vigia-c" placeholder="0"><i class="c">c</i></span>
-          <button class="btn gold sm" id="vigia-add" type="button" disabled>Adicionar</button>
+          <label class="vigia-step"><span class="vigia-lbl"><b>2</b> O que você quer?</span>
+            <select id="vigia-tipo" class="vigia-sel">
+              <option value="comprar">Comprar por até</option>
+              <option value="vender">Vender por pelo menos</option>
+            </select>
+          </label>
+          <div class="vigia-step"><span class="vigia-lbl"><b>3</b> Por quanto? <span class="flat" id="vigia-agora"></span></span>
+            <span class="vigia-price"><input type="number" min="0" id="vigia-g" placeholder="0" title="Ouro"><i class="g">ouro</i><input type="number" min="0" max="99" id="vigia-s" placeholder="0" title="Prata"><i class="s">prata</i><input type="number" min="0" max="99" id="vigia-c" placeholder="0" title="Cobre"><i class="c">cobre</i></span>
+          </div>
+          <button class="btn gold sm vigia-go" id="vigia-add" type="button" disabled>Adicionar à lista</button>
         </div>
+        <p class="vigia-hint" id="vigia-hint">Comece digitando o nome do item no campo <b>1</b>.</p>
         <div id="ah-vigia-body"></div>
       </div>
     </div>

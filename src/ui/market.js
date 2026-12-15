@@ -510,6 +510,18 @@
   const vName = (v) => (lang === "en" && EN && EN.itens[v.item ?? v.id]) || v.nome;
   const toCopper = (g, s, c) => (parseInt(g || "0", 10) || 0) * 10000 + Math.min(99, parseInt(s || "0", 10) || 0) * 100 + Math.min(99, parseInt(c || "0", 10) || 0);
 
+  // Cheapest price we know for an item (wish list, recipe table or materials).
+  function currentPrice(id) {
+    const w = vigia.lista.find((v) => v.item === id && v.agora != null);
+    if (w) return w.agora;
+    for (const r of rawRows) {
+      if (r.item === id && r.vendaAgora != null) return r.vendaAgora;
+      const m = (r.materiais || []).find((x) => x.id === id && x.fonte === "ah" && x.preco);
+      if (m) return m.preco;
+    }
+    return null;
+  }
+
   function openVigia(add) {
     vigiaOpen = true;
     $("ah-vigia").hidden = false;
@@ -531,6 +543,9 @@
     $("vigia-search").value = vName({ id: it.id, nome: it.nome });
     $("vigia-results").hidden = true;
     if (it.tipo) $("vigia-tipo").value = it.tipo;
+    const atual = currentPrice(it.id);
+    $("vigia-agora").innerHTML = atual ? `(mais barato agora: ${money(atual, { full: true })})` : "";
+    if (!it.preco && atual && !$("vigia-g").value && !$("vigia-s").value && !$("vigia-c").value) it = { ...it, preco: atual };
     if (it.preco) {
       $("vigia-g").value = Math.floor(it.preco / 10000) || "";
       $("vigia-s").value = Math.floor(it.preco / 100) % 100 || "";
@@ -540,7 +555,14 @@
   }
   function updateAddBtn() {
     const price = toCopper($("vigia-g").value, $("vigia-s").value, $("vigia-c").value);
-    $("vigia-add").disabled = !vigiaPick || price <= 0 || vigia.lista.length >= (vigia.max || 10);
+    const full = vigia.lista.length >= (vigia.max || 10);
+    $("vigia-add").disabled = !vigiaPick || price <= 0 || full;
+    const hint = $("vigia-hint");
+    if (!hint) return;
+    hint.innerHTML = full ? "Sua lista está cheia (10 itens). Tire um item com o <b>×</b> para pôr outro."
+      : !vigiaPick ? "Comece digitando o nome do item no campo <b>1</b> e clique nele na lista que aparece."
+      : price <= 0 ? "Agora escreva o preço no campo <b>3</b> (ouro, prata e cobre)."
+      : `Pronto: clique em <b>Adicionar à lista</b>. Eu aviso quando o mais barato da AH ${$("vigia-tipo").value === "vender" ? "chegar em <b>" + money(price, { full: true }) + " ou mais</b>" : "baixar para <b>" + money(price, { full: true }) + " ou menos</b>"}.`;
   }
 
   function searchVigia() {
@@ -594,7 +616,8 @@
 
   $("ah-vigia-open").addEventListener("click", () => openVigia());
   $("ah-vigia-close").addEventListener("click", closeVigia);
-  $("vigia-search").addEventListener("input", searchVigia);
+  $("vigia-search").addEventListener("input", () => { $("vigia-agora").innerHTML = ""; searchVigia(); });
+  $("vigia-tipo").addEventListener("change", updateAddBtn);
   ["vigia-g", "vigia-s", "vigia-c"].forEach((id) => $(id).addEventListener("input", updateAddBtn));
   $("vigia-add").addEventListener("click", () => {
     if (!vigiaPick) return;
