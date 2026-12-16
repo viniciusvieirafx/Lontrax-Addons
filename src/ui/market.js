@@ -331,6 +331,7 @@
     h += `<h5>Preço nos últimos dias</h5><div id="ah-chart">${chart(history.item === r.item ? history.pontos : null)}</div>`;
     h += `<p class="note">"Mercado" é a média dos 15% mais baratos (ignora um anúncio isolado muito barato). Materiais de NPC usam o preço do vendedor.</p>`;
     d.innerHTML = h;
+    wireChart();
     $("ah-close").addEventListener("click", () => { selected = null; renderRows(); renderDetail(); });
     $("ah-vigiar").addEventListener("click", () => openVigia({ id: r.item, nome: r.nome, tipo: "vender", preco: r.vendaAgora ?? r.venda ?? 0 }));
     $("ah-qty").addEventListener("change", (e) => {
@@ -339,6 +340,8 @@
       $("ah-qty").focus();
     });
     if (history.item !== r.item) send("ahHistory", { item: r.item });
+    // Browser preview only: a made-up price line so the chart can be seen.
+    if (!host && history.item !== r.item) setTimeout(() => { history = { item: r.item, pontos: Array.from({ length: 60 }, (_, i) => [489000 + i * 3, 9000 + i * 40, 10000 + Math.round(Math.sin(i / 4) * 2500 + (i === 30 ? 9000 : 0)), 40 + (i % 7)]) }; renderDetail(); }, 0);
   }
 
   function chart(pts) {
@@ -353,12 +356,45 @@
     const area = line + ` L${X(x1).toFixed(1)} ${H - 18} L${X(x0).toFixed(1)} ${H - 18} Z`;
     const day = (x) => { const d = new Date(x * 3600 * 1000); return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) + " " + d.getHours() + "h"; };
     const fmt = (c) => (c >= 10000 ? (c / 10000).toFixed(1) + "g" : c >= 100 ? (c / 100).toFixed(0) + "s" : c + "c");
-    return `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+    chartData = { pts, X, Y, W, H };
+    return `<div class="chart-wrap"><svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
       <line class="ax" x1="0" x2="${W}" y1="${H - 18}" y2="${H - 18}"/>
       <path class="ar" d="${area}"/><path class="ln" d="${line}"/>
+      <line class="hv" id="chart-hv" x1="0" x2="0" y1="4" y2="${H - 18}" visibility="hidden"/>
       <text x="${P}" y="${H - 4}">${day(x0)}</text><text x="${W - P}" y="${H - 4}" text-anchor="end">${day(x1)}</text>
-      <text x="${P}" y="11">${fmt(y1)}</text><text x="${P}" y="${H - 22}">${fmt(y0)}</text>
-    </svg>`;
+      <text class="lbl" x="${W - P}" y="11" text-anchor="end">${fmt(y1)}</text><text class="lbl" x="${W - P}" y="${H - 22}" text-anchor="end">${fmt(y0)}</text>
+    </svg><span class="chart-dot" id="chart-dot" hidden></span><div class="chart-tip" id="chart-tip" hidden></div></div>`;
+  }
+
+  // Mouse over the chart: the closest point shows its day, hour, prices and how many were for sale.
+  let chartData = null;
+  function wireChart() {
+    const wrap = document.querySelector("#ah-chart .chart-wrap");
+    if (!wrap || !chartData) return;
+    const svg = wrap.querySelector("svg"), hv = $("chart-hv"), dot = $("chart-dot"), tip = $("chart-tip");
+    const hide = () => { hv.setAttribute("visibility", "hidden"); dot.hidden = true; tip.hidden = true; };
+    wrap.addEventListener("mouseleave", hide);
+    wrap.addEventListener("mousemove", (e) => {
+      const { pts, X, Y, W, H } = chartData;
+      const r = svg.getBoundingClientRect();
+      const vx = ((e.clientX - r.left) / r.width) * W;
+      let best = pts[0];
+      for (const p of pts) if (Math.abs(X(p[0]) - vx) < Math.abs(X(best[0]) - vx)) best = p;
+      const px = X(best[0]), py = Y(best[2]);
+      hv.setAttribute("x1", px); hv.setAttribute("x2", px); hv.setAttribute("visibility", "visible");
+      const sx = (px / W) * r.width, sy = (py / H) * r.height;
+      dot.style.left = sx + "px"; dot.style.top = sy + "px"; dot.hidden = false;
+      const d = new Date(best[0] * 3600 * 1000);
+      const quando = d.toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" }) + " às " + String(d.getHours()).padStart(2, "0") + "h";
+      tip.innerHTML = `<b>${esc(quando.charAt(0).toUpperCase() + quando.slice(1))}</b>
+        <div><span>Preço de mercado</span>${money(best[2], { full: true })}</div>
+        <div><span>Mais barato</span>${best[1] > 0 ? money(best[1], { full: true }) : "—"}</div>
+        <div><span>À venda</span>${(best[3] ?? 0).toLocaleString("pt-BR")}</div>`;
+      tip.hidden = false;
+      const tw = tip.offsetWidth;
+      tip.style.left = Math.max(0, Math.min(r.width - tw, sx - tw / 2)) + "px";
+      tip.style.top = (sy > 60 ? sy - tip.offsetHeight - 10 : sy + 12) + "px";
+    });
   }
 
   // ---------- compare houses ----------
