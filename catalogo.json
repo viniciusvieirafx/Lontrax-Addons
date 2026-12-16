@@ -246,6 +246,20 @@
         "Guia"
       ],
       "obrigatorio": false
+    },
+    {
+      "id": "lontrabis",
+      "nome": "Lontra Bis - Equipamento BiS",
+      "descricao": "Mostra o equipamento BiS do nível 60 para todas as classes, com duas builds (PvE e PvP) e a spec que você escolher. O seu personagem aparece em 3D com os itens em volta: vermelho para o que falta, verde para o que já está equipado. Quando um item BiS cai, aparece no vendedor ou entra na bolsa, ele brilha e avisa na tela. Abre pelo botão do minimapa ou /bis.",
+      "repo": "LontraxWoW/LontraBis",
+      "ref": "main",
+      "pasta": "LontraBis",
+      "autor": "Lontrax",
+      "tags": [
+        "Equipamento",
+        "Interface"
+      ],
+      "obrigatorio": false
     }
   ]
 }
