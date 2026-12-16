@@ -356,14 +356,18 @@
     const area = line + ` L${X(x1).toFixed(1)} ${H - 18} L${X(x0).toFixed(1)} ${H - 18} Z`;
     const day = (x) => { const d = new Date(x * 3600 * 1000); return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) + " " + d.getHours() + "h"; };
     const fmt = (c) => (c >= 10000 ? (c / 10000).toFixed(1) + "g" : c >= 100 ? (c / 100).toFixed(0) + "s" : c + "c");
-    chartData = { pts, X, Y, W, H };
+    // Average market price of the whole period (dashed line + in the tooltip).
+    const avg = Math.round(ys.reduce((a, b) => a + b, 0) / ys.length);
+    chartData = { pts, X, Y, W, H, avg };
     return `<div class="chart-wrap"><svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
       <line class="ax" x1="0" x2="${W}" y1="${H - 18}" y2="${H - 18}"/>
       <path class="ar" d="${area}"/><path class="ln" d="${line}"/>
+      <line class="avg" x1="${P}" x2="${W - P}" y1="${Y(avg).toFixed(1)}" y2="${Y(avg).toFixed(1)}"/>
+      <text class="lbl avgt" x="${P}" y="${(Y(avg) - 3).toFixed(1)}">média ${fmt(avg)}</text>
       <line class="hv" id="chart-hv" x1="0" x2="0" y1="4" y2="${H - 18}" visibility="hidden"/>
       <text x="${P}" y="${H - 4}">${day(x0)}</text><text x="${W - P}" y="${H - 4}" text-anchor="end">${day(x1)}</text>
       <text class="lbl" x="${W - P}" y="11" text-anchor="end">${fmt(y1)}</text><text class="lbl" x="${W - P}" y="${H - 22}" text-anchor="end">${fmt(y0)}</text>
-    </svg><span class="chart-dot" id="chart-dot" hidden></span><div class="chart-tip" id="chart-tip" hidden></div></div>`;
+    </svg><span class="chart-dot" id="chart-dot" hidden></span></div>`;
   }
 
   // Mouse over the chart: the closest point shows its day, hour, prices and how many were for sale.
@@ -371,11 +375,15 @@
   function wireChart() {
     const wrap = document.querySelector("#ah-chart .chart-wrap");
     if (!wrap || !chartData) return;
-    const svg = wrap.querySelector("svg"), hv = $("chart-hv"), dot = $("chart-dot"), tip = $("chart-tip");
+    // The tooltip lives on <body>: the side panel has a blur effect that would trap and cut a box inside it.
+    let tip = $("chart-tip");
+    if (!tip) { tip = document.createElement("div"); tip.id = "chart-tip"; tip.className = "chart-tip"; tip.hidden = true; document.body.appendChild(tip); }
+    tip.hidden = true;
+    const svg = wrap.querySelector("svg"), hv = $("chart-hv"), dot = $("chart-dot");
     const hide = () => { hv.setAttribute("visibility", "hidden"); dot.hidden = true; tip.hidden = true; };
     wrap.addEventListener("mouseleave", hide);
     wrap.addEventListener("mousemove", (e) => {
-      const { pts, X, Y, W, H } = chartData;
+      const { pts, X, Y, W, H, avg } = chartData;
       const r = svg.getBoundingClientRect();
       const vx = ((e.clientX - r.left) / r.width) * W;
       let best = pts[0];
@@ -389,11 +397,15 @@
       tip.innerHTML = `<b>${esc(quando.charAt(0).toUpperCase() + quando.slice(1))}</b>
         <div><span>Preço de mercado</span>${money(best[2], { full: true })}</div>
         <div><span>Mais barato</span>${best[1] > 0 ? money(best[1], { full: true }) : "—"}</div>
-        <div><span>À venda</span>${(best[3] ?? 0).toLocaleString("pt-BR")}</div>`;
+        <div><span>À venda</span>${(best[3] ?? 0).toLocaleString("pt-BR")}</div>
+        <div class="avgrow"><span>Média do período</span>${money(avg, { full: true })}</div>
+        <div class="cmp ${best[2] > avg ? "up" : "down"}">${best[2] === avg ? "igual à média" : `${Math.round(Math.abs(best[2] / avg - 1) * 100)}% ${best[2] > avg ? "▲ acima" : "▼ abaixo"} da média`}</div>`;
       tip.hidden = false;
-      const tw = tip.offsetWidth;
-      tip.style.left = Math.max(0, Math.min(r.width - tw, sx - tw / 2)) + "px";
-      tip.style.top = (sy > 60 ? sy - tip.offsetHeight - 10 : sy + 12) + "px";
+      // Fixed to the window so the side panel never cuts it; above the point, or below when there is no room.
+      const tw = tip.offsetWidth, th = tip.offsetHeight;
+      const ax = r.left + sx, ay = r.top + sy;
+      tip.style.left = Math.max(6, Math.min(innerWidth - tw - 6, ax - tw / 2)) + "px";
+      tip.style.top = (ay - th - 12 >= 6 ? ay - th - 12 : Math.min(innerHeight - th - 6, ay + 14)) + "px";
     });
   }
 
