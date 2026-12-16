@@ -9,7 +9,7 @@ Uso: BLIZZARD_CLIENT_ID=... BLIZZARD_CLIENT_SECRET=... python3 tools/precos.py <
 O formato é o mesmo do Snapshot do app (src/Market.cs): preço mínimo, preço de "mercado" (média dos 15%
 mais baratos), unidades e anúncios por item.
 """
-import base64, datetime, gzip, json, math, os, sys, time, urllib.error, urllib.request
+import base64, datetime, gzip, json, math, os, sys, time, urllib.error, urllib.parse, urllib.request
 from email.utils import parsedate_to_datetime
 
 NS = "dynamic-forever-us"
@@ -78,26 +78,30 @@ def snapshot(house, com, auc, lm):
             "Prices": prices}
 
 
-def get_profile(tok, path):
-    """Same as get() but in the character namespace."""
+def get_profile(tok, path, with_status=False):
+    """Same as get() but in the character namespace. With with_status, returns (json, "ok"|"404"|"erro ...")."""
     url = f"{API}{path}?namespace=profile-forever-us&locale=pt_BR"
-    for attempt in range(3):
+    status = "erro"
+    for attempt in range(6):
         try:
             req = urllib.request.Request(url, headers={"Authorization": "Bearer " + tok, "Accept-Encoding": "gzip"})
             with urllib.request.urlopen(req, timeout=60) as r:
                 body = r.read()
                 if r.headers.get("Content-Encoding") == "gzip":
                     body = gzip.decompress(body)
-                return json.loads(body)
+                data = json.loads(body)
+                return (data, "ok") if with_status else data
         except urllib.error.HTTPError as e:
+            status = f"erro HTTP {e.code}"
             if e.code == 404:
-                return None
+                return (None, "404") if with_status else None
             if e.code != 429 and e.code < 500:
-                return None
-        except Exception:
-            pass
-        time.sleep(1.5 * (attempt + 1))
-    return None
+                break
+        except Exception as e:
+            status = f"erro {type(e).__name__}"
+        # Blizzard refuses bursts (429): wait longer each time.
+        time.sleep(2 * (attempt + 1))
+    return (None, status) if with_status else None
 
 
 def professions(p):
@@ -114,7 +118,7 @@ def professions(p):
     return out
 
 
-def list_characters(tok, path):
+def list_characters(tok, path, prev_dir=None):
     """Professions (level + known recipes) of the characters in the owner's in-game friends list.
     The owner's app sends that list to the "amigos" branch (src/FriendsList.cs); the workflow passes it here."""
     from concurrent.futures import ThreadPoolExecutor
@@ -124,16 +128,36 @@ def list_characters(tok, path):
         print(f"lista de amigos: não li ({e})", flush=True)
         return {}
 
-    def one(slug):
-        return slug, professions(get_profile(tok, f"/profile/wow/character/{slug}/professions"))
+    # Last published sheets: a character whose request fails this time keeps the old sheet instead of vanishing.
+    prev = {}
+    if prev_dir:
+        try:
+            prev = json.load(open(os.path.join(prev_dir, "personagens.json"), encoding="utf-8")).get("personagens", {})
+        except Exception:
+            prev = {}
 
-    chars = {}
-    with ThreadPoolExecutor(12) as ex:
-        for slug, profs in ex.map(one, names):
+    def one(slug):
+        p, st = get_profile(tok, f"/profile/wow/character/{urllib.parse.quote(slug)}/professions", with_status=True)
+        return slug, p, st, professions(p)
+
+    chars, fora, falhas = {}, {}, 0
+    # Few at a time: with 12 at once Blizzard refused most of them (429) and those friends disappeared.
+    with ThreadPoolExecutor(3) as ex:
+        for slug, p, st, profs in ex.map(one, names):
             if profs:
                 chars[slug] = {"nome": names[slug], "profissoes": profs}
+            elif st.startswith("erro") and slug in prev:
+                chars[slug] = prev[slug]
+                falhas += 1
+            else:
+                # Why the app can't load it: Blizzard doesn't know the character, or it has no profession yet.
+                fora[slug] = {"nome": names[slug], "motivo": "nao-achado" if st == "404" else "sem-profissao" if st == "ok" else st}
+    if falhas:
+        print(f"lista de amigos: {falhas} com erro agora, mantive a ficha anterior", flush=True)
     print(f"lista de amigos: {len(names)} personagens, {len(chars)} com profissão", flush=True)
-    return chars
+    for slug, f in sorted(fora.items()):
+        print(f"  fora: {slug} ({f['motivo']})", flush=True)
+    return chars, fora
 
 
 HIST_STEP_H = 3      # one point every 3 hours
@@ -207,9 +231,9 @@ def main(out, prev_dir=None):
         print(f"casa {h}: {len(snap['Prices'])} itens, Blizzard {snap['LastModified']}", flush=True)
     # Character sheets (profession level + known recipes) of the owner's friends list, so friends without a
     # key can filter the Mercado by what their character can craft.
-    chars = list_characters(tok, os.environ.get("AMIGOS", ""))
+    chars, fora = list_characters(tok, os.environ.get("AMIGOS", ""), prev_dir)
     with open(os.path.join(out, "personagens.json"), "w", encoding="utf-8") as f:
-        json.dump({"gerado": datetime.datetime.now(datetime.timezone.utc).isoformat(), "lista": "amigos", "personagens": chars},
+        json.dump({"gerado": datetime.datetime.now(datetime.timezone.utc).isoformat(), "lista": "amigos", "personagens": chars, "fora": fora},
                   f, ensure_ascii=False, separators=(",", ":"))
     with open(os.path.join(out, "resumo.json"), "w", encoding="utf-8") as f:
         json.dump({"gerado": datetime.datetime.now(datetime.timezone.utc).isoformat(), "casas": resumo}, f, indent=1)

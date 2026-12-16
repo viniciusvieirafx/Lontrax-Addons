@@ -504,7 +504,14 @@ sealed class Market
     {
         public string? guilda { get; set; }
         public Dictionary<string, CharInfo> personagens { get; set; } = new();
+        /// <summary>Friends the shared file could not load, with the reason ("nao-achado" or "sem-profissao").</summary>
+        public Dictionary<string, CharFora>? fora { get; set; }
     }
+    public sealed class CharFora { public string nome { get; set; } = ""; public string motivo { get; set; } = ""; }
+
+    /// <summary>Why a friend's character is not in the shared file (null when unknown).</summary>
+    public CharFora? WhyMissing(string slug) =>
+        guildChars?.fora != null && guildChars.fora.TryGetValue(slug, out var f) ? f : null;
 
     CharFile? guildChars;
     string? guildCharsSha;

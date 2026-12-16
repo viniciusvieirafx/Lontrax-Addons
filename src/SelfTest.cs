@@ -188,6 +188,20 @@ static class SelfTest
         catch (Exception ex) { W("FAIL " + ex); return 1; }
     }
 
+    /// <summary>Raw professions answer for one character with the saved key (no secrets written).</summary>
+    public static async Task<int> RunChar(string logPath, string slug)
+    {
+        try
+        {
+            var m = new Market();
+            m.LoadKeys(Settings.Load());
+            using var d = await m.Api.GetJson($"/profile/wow/character/{Uri.EscapeDataString(slug)}/professions", "profile-forever-us");
+            File.WriteAllText(logPath, d == null ? "null" : System.Text.Json.JsonSerializer.Serialize(d.RootElement, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
+            return 0;
+        }
+        catch (Exception ex) { File.WriteAllText(logPath, "ERRO " + ex.Message); return 1; }
+    }
+
     public static int RunGamePrices(string logPath, string addOns, int house)
     {
         var log = new StringBuilder();

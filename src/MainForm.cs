@@ -434,7 +434,14 @@ sealed class MainForm : Form
                         var info = await market.LoadCharacter(slug);
                         if (info == null)
                         {
-                            Toast("erro", $"Não achei \"{text}\". Escreva nome e sobrenome como no jogo; o personagem precisa ser nível 10+ e ter deslogado uma vez.");
+                            var why = market.UsingShared ? market.WhyMissing(slug) : null;
+                            Toast("erro", why?.motivo switch
+                            {
+                                "sem-profissao" => $"Achei {why.nome}, mas a Blizzard ainda não mostra nenhuma profissão dele. Aprenda uma profissão e saia do jogo com o personagem; a lista da galera atualiza em até 1 hora.",
+                                "nao-achado" => $"A Blizzard ainda não mostra a ficha de {why.nome}. O personagem precisa ser nível 10+ e sair do jogo uma vez; a lista da galera atualiza em até 1 hora.",
+                                _ when market.UsingShared => $"Não achei \"{text}\" na lista da galera. Escreva nome e sobrenome como no jogo. Só aparecem personagens que estão na lista de amigos do Lontrax no jogo e que têm profissão.",
+                                _ => $"Não achei \"{text}\". Escreva nome e sobrenome como no jogo; o personagem precisa ser nível 10+ e ter deslogado uma vez.",
+                            });
                             break;
                         }
                         settings.AhCharacter = slug;
