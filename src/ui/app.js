@@ -30,9 +30,13 @@
     }
   }
   // What the otter does when nothing special is happening.
+  // What "Atualizar tudo" touches: installed addons with a new version, and mandatory ones still missing.
+  function isPending(x) {
+    return x.status === "atualizar" || (x.obrigatorio && (x.status === "nao_instalado" || x.status === "externo"));
+  }
   function mascotAuto() {
     if (Date.now() < celebrateUntil) return;
-    const pending = items.filter((x) => x.status === "atualizar" || x.status === "nao_instalado" || x.status === "externo").length;
+    const pending = items.filter(isPending).length;
     let key, mode, text;
     if (appUpdatePending) { key = "app"; mode = "avisando"; text = "Tenho uma versão nova do app! Clique em Atualizar o app."; }
     else if (pending > 0) { key = "addons" + pending; mode = "avisando"; text = pending === 1 ? "Tem 1 novidade! Clique em Atualizar tudo." : `Tem ${pending} novidades! Clique em Atualizar tudo.`; }
@@ -163,7 +167,7 @@
       });
       g.appendChild(c);
     });
-    const pending = items.filter((x) => x.status === "atualizar" || x.status === "nao_instalado" || x.status === "externo").length;
+    const pending = items.filter(isPending).length;
     const cnt = $("update-count");
     cnt.hidden = pending === 0;
     cnt.textContent = pending;

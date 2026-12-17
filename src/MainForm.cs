@@ -867,7 +867,8 @@ sealed class MainForm : Form
         {
             if (!latest.TryGetValue(e.Id, out var c)) return false;
             var inst = InstalledInfo.Read(path, e);
-            return inst == null || inst.Sha != c.Sha;
+            // Only what the person already has from the app; a missing or outside copy only when it's mandatory.
+            return inst != null ? inst.Sha != c.Sha : e.Obrigatorio;
         }).ToList();
         if (todo.Count == 0) { Toast("ok", "Tudo em dia. Nada para atualizar!"); return; }
         foreach (var e in todo) await InstallOne(e.Id, refresh: false);
