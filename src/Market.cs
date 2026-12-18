@@ -720,10 +720,22 @@ sealed class Market
     }
 
     // ---------- profit ----------
-    public sealed record ReagentRow(int id, string nome, int qtd, long? preco, string fonte, int aVenda);
+    public sealed record ReagentRow(int id, string nome, int qtd, long? preco, string fonte, int aVenda, long? media);
     public sealed record Row(int receita, string nome, string profissao, string categoria, int item, double qtdFeita,
         long custo, long? venda, long? vendaMercado, long? lucro, double? margem, int aVenda, int anuncios,
-        long? ontem, bool completo, List<ReagentRow> materiais, int? estoquePico, long? vendaAgora);
+        long? ontem, bool completo, List<ReagentRow> materiais, int? estoquePico, long? vendaAgora, long? custoMedio);
+
+    /// <summary>Average market price in the stored history (up to 14 days): same number as the chart's "média".
+    /// Null with less than 8 points (about one day), when an average would say nothing.</summary>
+    public long? AveragePrice(int house, int item)
+    {
+        var l = ItemHistory(house, item).Where(x => x[2] > 0).Select(x => x[2]).OrderBy(x => x).ToList();
+        if (l.Count < 8) return null;
+        // One absurd listing can pull a plain average up 40 times: leave out what is over double or under half of
+        // the middle price. The chart (market.js, "avg") uses the same rule.
+        var mid = l[l.Count / 2];
+        return (long)Math.Round(l.Where(x => x <= mid * 2 && x * 2 >= mid).Average(x => (double)x));
+    }
 
     public List<Row> Compute(int house, IEnumerable<int> professionIds)
     {
@@ -731,10 +743,13 @@ sealed class Market
         var snap = GetSnapshot(house);
         if (Book == null || snap == null) return rows;
         var want = professionIds.ToHashSet();
+        var averages = new Dictionary<int, long?>(); // the same material shows up in many recipes
+        long? Average(int id) => averages.TryGetValue(id, out var a) ? a : averages[id] = AveragePrice(house, id);
         foreach (var prof in Book.Professions.Where(p => want.Count == 0 || want.Contains(p.Id)))
             foreach (var r in prof.Recipes)
             {
                 long cost = 0; var complete = true;
+                long? avgCost = 0; // what the same shopping list costs on average; null when a material has no history
                 var mats = new List<ReagentRow>();
                 foreach (var g in r.Reagents)
                 {
@@ -745,7 +760,11 @@ sealed class Market
                     else if (p != null) { unit = p.Market; src = "ah"; }
                     else { unit = null; src = "falta"; complete = false; }
                     if (unit != null) cost += unit.Value * g.Qty;
-                    mats.Add(new ReagentRow(g.Id, g.Name, g.Qty, unit, src, p?.Qty ?? 0));
+                    // A vendor always sells at the same price, so the average never goes above it.
+                    var avg = src == "npc" ? vendor : Average(g.Id);
+                    if (vendor > 0 && avg > vendor) avg = vendor;
+                    avgCost = avg == null ? null : avgCost + avg.Value * g.Qty;
+                    mats.Add(new ReagentRow(g.Id, g.Name, g.Qty, unit, src, p?.Qty ?? 0, src == "npc" ? null : avg));
                 }
                 snap.Prices.TryGetValue(r.Item, out var outP);
                 var sellUnit = SellUnit(house, r.Item, outP);
@@ -757,7 +776,7 @@ sealed class Market
                 var day = outP == null ? null : DayAgo(house, r.Item);
                 rows.Add(new Row(r.Id, r.ItemName.Length > 0 ? r.ItemName : r.Name, prof.Name, r.Category, r.Item, r.Qty,
                     cost, sell, sellMkt, profit, margin, outP?.Qty ?? 0, outP?.Listings ?? 0, day == null ? null : (long)(day.Value * r.Qty), complete, mats,
-                    outP == null ? null : PeakQty(house, r.Item), sellNow));
+                    outP == null ? null : PeakQty(house, r.Item), sellNow, complete && avgCost > 0 ? avgCost : null));
             }
         return rows;
     }

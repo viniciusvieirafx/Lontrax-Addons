@@ -252,7 +252,7 @@
       tr.innerHTML =
         `<td class="item" title="${esc(tName(r))}">${tags}${esc(tName(r))}${qtd}</td>` +
         `<td class="prof">${esc(tProf(r.profissao))}</td>` +
-        `<td class="num">${noCost() ? '<span class="flat">ignorado</span>' : r.completo ? money(r.custo) : '<span class="neg">falta material</span>'}</td>` +
+        `<td class="num">${noCost() ? '<span class="flat">ignorado</span>' : r.completo ? money(r.custo) + costArrow(r) : '<span class="neg">falta material</span>'}</td>` +
         `<td class="num">${money(r.venda)}</td>` +
         `<td class="num ${r.lucro > 0 ? "pos" : "neg"}">${money(r.lucro)}</td>` +
         `<td class="num">${pct(r.margem)}</td>` +
@@ -289,6 +289,32 @@
   // ---------- detail ----------
   let history = { item: null, pontos: [] };
 
+  // Now vs. average of the last days. Up to 10% away counts as normal (prices always wobble a little).
+  function versusAvg(now, avg) {
+    if (now == null || !avg) return null;
+    const dif = now / avg - 1, p = Math.round(Math.abs(dif) * 100);
+    return { cls: dif > 0.1 ? "caro" : dif < -0.1 ? "barato" : "normal", p, lado: dif > 0 ? "acima" : "abaixo" };
+  }
+  function matTag(m) {
+    const v = versusAvg(m.preco, m.media);
+    if (!v) return "";
+    const txt = v.cls === "normal" ? "na média" : `${v.cls === "caro" ? "▲" : "▼"} ${v.p}% ${v.lado} da média`;
+    return ` <span class="vs ${v.cls}">${txt}</span>${v.cls === "normal" ? "" : ` <span class="flat">(média ${money(m.media)})</span>`}`;
+  }
+  function costAlert(r, n) {
+    const v = noCost() || !r.completo ? null : versusAvg(r.custo, r.custoMedio);
+    if (!v) return "";
+    const t = v.cls === "caro" ? `<b>▲ Materiais caros agora:</b> ${v.p}% acima da média.`
+      : v.cls === "barato" ? `<b>▼ Materiais baratos agora:</b> ${v.p}% abaixo da média.`
+      : "<b>Materiais no preço normal,</b> perto da média.";
+    return `<div class="cost-alert ${v.cls}">${t} <span class="flat">Normalmente custa ${money(r.custoMedio * n)}.</span></div>`;
+  }
+  function costArrow(r) {
+    const v = versusAvg(r.custo, r.custoMedio);
+    if (!v || v.cls === "normal") return "";
+    return ` <span class="vs ${v.cls}" title="Materiais ${v.p}% ${v.lado} da média dos últimos dias">${v.cls === "caro" ? "▲" : "▼"}</span>`;
+  }
+
   function renderDetail() {
     const d = $("ah-detail");
     const r = rows.find((x) => x.receita === selected);
@@ -311,10 +337,11 @@
       const where = m.fonte === "npc" ? '<span class="src npc">NPC</span>' : m.fonte === "ah" ? '<span class="src ah">AH</span>' : '<span class="src falta">SEM OFERTA</span>';
       const each = m.preco == null ? "" : ` <span class="flat">(${money(m.preco)} cada${m.fonte === "ah" ? ` · ${m.aVenda} à venda` : ""})</span>`;
       const short = m.fonte === "ah" && m.aVenda < m.qtd * n ? ' <span class="thin">não tem tudo na AH</span>' : "";
-      h += `<li><b class="q">${m.qtd * n}×</b> ${esc(tMat(m))} ${where}${each}${short}<span class="tot">${m.preco == null ? "—" : money(m.preco * m.qtd * n)}</span></li>`;
+      h += `<li><b class="q">${m.qtd * n}×</b> ${esc(tMat(m))} ${where}${each}${matTag(m)}${short}<span class="tot">${m.preco == null ? "—" : money(m.preco * m.qtd * n)}</span></li>`;
     });
     h += `</ul>
       <div class="need-f"><span>Total dos materiais</span><b>${noCost() ? '<span class="flat">ignorado</span>' : r.completo ? money(r.custo * n) : "incompleto"}</b></div>
+      ${costAlert(r, n)}
       ${r.lucro != null ? `<div class="need-f"><span>Lucro vendendo ${n * r.qtdFeita}</span><b class="${r.lucro > 0 ? "pos" : "neg"}">${money(r.lucro * n)}</b></div>` : ""}
       ${sabe ? `<div class="need-a">${sabe}</div>` : ""}
     </div>`;
@@ -357,7 +384,10 @@
     const day = (x) => { const d = new Date(x * 3600 * 1000); return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) + " " + d.getHours() + "h"; };
     const fmt = (c) => (c >= 10000 ? (c / 10000).toFixed(1) + "g" : c >= 100 ? (c / 100).toFixed(0) + "s" : c + "c");
     // Average market price of the whole period (dashed line + in the tooltip).
-    const avg = Math.round(ys.reduce((a, b) => a + b, 0) / ys.length);
+    // Leaves out absurd points (over double / under half of the middle price), same rule as AveragePrice in Market.cs.
+    const sorted = ys.filter((y) => y > 0).sort((a, b) => a - b), mid = sorted[Math.floor(sorted.length / 2)] || 0;
+    const fair = sorted.filter((y) => y <= mid * 2 && y * 2 >= mid);
+    const avg = fair.length ? Math.round(fair.reduce((a, b) => a + b, 0) / fair.length) : 0;
     chartData = { pts, X, Y, W, H, avg };
     return `<div class="chart-wrap"><svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
       <line class="ax" x1="0" x2="${W}" y1="${H - 18}" y2="${H - 18}"/>
