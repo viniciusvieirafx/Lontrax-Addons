@@ -199,6 +199,3 @@ body.natal-pop-lacos .card::after, body.natal-pop-gorrinhos .fr-lvl::before { an
 }
 @keyframes natalPulo { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
 
-/* Christmas day: a quick burst of snow over everything */
-.natal-festa { position: fixed; inset: 0; z-index: 8; pointer-events: none; overflow: hidden; }
-.natal-festa b { position: absolute; top: -12px; width: 9px; height: 9px; border-radius: 50%; background: #fff; box-shadow: 0 0 6px #fff; animation: natalNeve var(--t) linear forwards; animation-delay: var(--d); }

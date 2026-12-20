@@ -1,8 +1,9 @@
 // Natal: from Nov 19 the otter decorates the app, one decoration per day, until it is all done on Dec 1.
 // Each day the app is opened she unpacks a gift box next to her and the new decoration flies out of it to its
 // place (a tab the user isn't on gets a little gift until they open it). Missed days: all their boxes, in a row.
-// A countdown to Christmas sits in the header; on Dec 25 "Feliz Natal", then a countdown to New Year.
-// Everything goes away on Jan 7. Footer checkbox "Enfeites de Natal" turns it all off.
+// A countdown to Christmas sits in the header. Dec 24 and 25: a full-screen party (festas.js).
+// On Dec 26 the Christmas decorations go away and festas.js changes the app to New Year (until Jan 6).
+// Footer checkbox "Enfeites de Natal" / "Enfeites de fim de ano" turns it all off.
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
@@ -52,7 +53,7 @@
     const y = d.getMonth() >= 10 ? d.getFullYear() : d.getFullYear() - 1;
     return { ano: y, inicio: new Date(y, 10, 19), natal: new Date(y, 11, 25), posNatal: new Date(y, 11, 26), anoNovo: new Date(y + 1, 0, 1), fim: new Date(y + 1, 0, 7) };
   }
-  const ativa = (d, t) => d >= t.inicio && d < t.fim;
+  const ativa = (d, t) => d >= t.inicio && d < t.posNatal;
   function liberados(d, t) {
     const meia = new Date(d.getFullYear(), d.getMonth(), d.getDate());
     return Math.max(0, Math.min(ENFEITES.length, Math.round((meia - t.inicio) / DIA) + 1));
@@ -170,7 +171,7 @@
       if (x.classList.contains("natal-foot")) { x.parentNode.insertBefore($("foot-text"), x); }
       x.remove();
     });
-    document.querySelectorAll(".natal-neve, .natal-caixa, .natal-voo, .natal-festa, .natal-palco").forEach((x) => x.remove());
+    document.querySelectorAll(".natal-neve, .natal-caixa, .natal-voo, .natal-palco").forEach((x) => x.remove());
     document.body.classList.remove("natal", "natal-lacos", "natal-gorro", "natal-gorrinhos");
     document.querySelectorAll(".tab-btn.natal-novo").forEach((b) => b.classList.remove("natal-novo"));
   }
@@ -199,9 +200,8 @@
     const c = conta();
     let tit, num, festa = false;
     if (d < T.natal) { tit = "Natal em"; num = relogio(T.natal - d); }
-    else if (d < T.posNatal) { tit = "Hoje é Natal"; num = "Feliz Natal!"; festa = true; }
-    else if (d < T.anoNovo) { tit = "Ano Novo em"; num = relogio(T.anoNovo - d); }
-    else { tit = "Boas festas"; num = "Feliz " + (T.ano + 1) + "!"; festa = true; }
+    else { tit = "Hoje é Natal"; num = "Feliz Natal!"; festa = true; }
+    c.title = diaDeFesta(d) ? "Ver a festa de Natal de novo" : "Contagem para o Natal";
     c.querySelector(".nc-tit").textContent = tit;
     const n = c.querySelector(".nc-num");
     if (n.innerHTML !== num) n.innerHTML = num;
@@ -211,13 +211,10 @@
     const m = M();
     if (!m || ocupado) return;
     const d = agora();
+    if (diaDeFesta(d) && window.lontraxFestas) return void window.lontraxFestas.natal();
     const falta = diasPara(d, T.natal);
-    const quem = m.login();
     let t;
-    if (d >= T.natal && d < T.posNatal) t = `Feliz Natal${quem ? ", " + quem : ""}! Pela Aliança!`;
-    else if (d >= T.anoNovo) t = `Feliz Ano Novo${quem ? ", " + quem : ""}!`;
-    else if (d >= T.posNatal) t = `Faltam ${diasPara(d, T.anoNovo)} dias para o Ano Novo!`;
-    else if (liberados(d, T) < ENFEITES.length) t = `Amanhã tem caixa nova! Faltam ${falta} dias para o Natal.`;
+    if (liberados(d, T) < ENFEITES.length) t = `Amanhã tem caixa nova! Faltam ${falta} dias para o Natal.`;
     else t = `Tudo enfeitado! Faltam ${falta} ${falta === 1 ? "dia" : "dias"} para o Natal.`;
     m.segura(2600);
     m.fala("comemorando", t, 2600);
@@ -456,41 +453,29 @@
     }, 350);
   });
 
-  // ---------- Christmas / New Year greeting (first open of the day) ----------
+  // ---------- Christmas party on Dec 24 and 25 (first time the person shows up that day) ----------
+  const diaDeFesta = (d) => d.getMonth() === 11 && (d.getDate() === 24 || d.getDate() === 25);
   function festa() {
     const d = agora();
-    let k = null, t = null;
-    const quem = (M() && M().login()) || "";
-    if (d >= T.natal && d < T.posNatal) { k = "natal"; t = `Feliz Natal${quem ? ", " + quem : ""}! Pela Aliança!`; }
-    else if (d >= T.anoNovo && diasPara(d, T.anoNovo) > -2) { k = "anonovo"; t = `Feliz ${T.ano + 1}${quem ? ", " + quem : ""}!`; }
-    if (!k || get(chave() + "." + k) === "1") return false;
-    put(chave() + "." + k, "1");
-    pausaAte = Date.now() + 4600;
-    const w = el("div", "natal-festa");
-    for (let i = 0; i < 70; i++) {
-      const f = el("b");
-      f.style.left = (Math.random() * 100).toFixed(2) + "%";
-      f.style.setProperty("--x", (Math.random() * 80 - 40).toFixed(0) + "px");
-      f.style.setProperty("--t", (3 + Math.random() * 3).toFixed(1) + "s");
-      f.style.setProperty("--d", (Math.random() * 2).toFixed(1) + "s");
-      w.appendChild(f);
-    }
-    document.body.appendChild(w);
-    setTimeout(() => w.remove(), 8500);
-    const m = M();
-    m.segura(4200);
-    m.fala("comemorando", t, 4200);
-    setTimeout(() => m.solta(), 4300);
+    const F = window.lontraxFestas;
+    if (!F || !diaDeFesta(d)) return false;
+    const k = chave() + ".festa" + d.getDate();
+    if (get(k) === "1") return false;
+    put(k, "1");
+    F.natal();
     return true;
   }
 
   // ---------- footer switch ----------
   function interruptor() {
-    if ($("opt-natal")) return;
+    const txt = agora() >= T.posNatal ? "Enfeites de fim de ano" : "Enfeites de Natal";
+    const ja = document.querySelector(".natal-opt span");
+    if (ja) { if (ja.textContent !== txt) ja.textContent = txt; return; }
     const opts = document.querySelector("#view-main .foot .opts");
     if (!opts) return;
-    const l = el("label", "opt natal-opt", '<input type="checkbox" id="opt-natal"> Enfeites de Natal');
+    const l = el("label", "opt natal-opt", '<input type="checkbox" id="opt-natal"> <span></span>');
     opts.insertBefore(l, opts.firstChild);
+    l.querySelector("span").textContent = txt;
     const cb = l.querySelector("input");
     cb.checked = !desligado();
     cb.addEventListener("change", () => {
@@ -508,7 +493,9 @@
   ["pointermove", "pointerdown", "keydown", "wheel"].forEach((t) => addEventListener(t, () => (mexeuEm = Date.now()), { passive: true, capture: true }));
   // (the host sets "paused" when the window is not in front; hasFocus() can be false in WebView2 until a click)
   const presente = () => !document.hidden && !document.body.classList.contains("paused") && Date.now() - mexeuEm < 8000;
-  let pausaAte = 0;
+  // nothing else is covering the window or keeping the otter busy
+  const livre = () => !ocupado && !$("mascot").hidden && !!M() && !M().ocupada() && !document.querySelector(".ch-ov") && !(window.lontraxFestas && window.lontraxFestas.aberta());
+  const pronto = () => mainDesde > 0 && Date.now() - mainDesde > 1500 && presente() && livre();
   function montarTudo() {
     // 1.9.3 brought the big gift: the newest box comes back once so everyone gets to open it (many missed the old one)
     const rever = chave() + ".rever193";
@@ -537,7 +524,8 @@
     if (!ativa(d, T)) {
       if (montado || document.body.classList.contains("natal")) { desmontar(); montado = false; }
       const o = document.querySelector(".natal-opt");
-      if (o) o.remove();
+      if (d >= T.posNatal && d < T.fim) interruptor();
+      else if (o) o.remove();
       return;
     }
     interruptor();
@@ -547,8 +535,7 @@
     if (estado().abertos >= 5 && !document.querySelector(".natal-bengalas")) MONTA.bengalas();
     atualizarConta();
     // only for someone who is really there: window in front and the mouse or keyboard used in the last few seconds
-    const pronto = Date.now() - mainDesde > 1500 && presente() && !$("mascot").hidden && M() && !M().ocupada();
-    if (!pronto || ocupado || Date.now() < pausaAte) return;
+    if (!pronto()) return;
     if (festa()) return;
     if (estado().abertos < liberados(d, T)) abrirCaixas();
   }
@@ -588,5 +575,5 @@
   addEventListener("resize", posBolas);
   setInterval(() => { tick(); if (montado) { posBolas(); mexer(); } }, 1000);
   tick();
-  window.lontraxNatal = { abrir: abrirCaixas, estado, liberados: () => liberados(agora(), T), agora };
+  window.lontraxNatal = { abrir: abrirCaixas, estado, liberados: () => liberados(agora(), T), agora, el, get, put, relogio, desligado, temporada, diasPara, faiscas, pronto, livre };
 })();

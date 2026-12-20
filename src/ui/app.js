@@ -500,7 +500,7 @@
     segura: (ms) => { celebrateUntil = Date.now() + ms; },
     solta: () => { celebrateUntil = 0; lastAuto = ""; mascotAuto(); },
     login: () => state.login || "",
-    ocupada: () => fight.on || !!document.querySelector(".card .progress:not([hidden])"),
+    ocupada: () => fight.on || !!document.querySelector(".fs-ov, .ano-cortina, .natal-palco") || !!document.querySelector(".card .progress:not([hidden])"),
   };
 
   $("mascot-sprite").addEventListener("click", () => {

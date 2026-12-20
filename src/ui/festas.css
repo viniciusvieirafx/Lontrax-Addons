@@ -1,0 +1,157 @@
+/* ===================== Festas: Natal (24 e 25/12) e fim de ano (26/12 a 6/1) ===================== */
+
+/* ---------- peças usadas nas duas festas ---------- */
+.fs-ov { position: fixed; inset: 0; z-index: 40; overflow: hidden; text-align: center; animation: fsEntra .7s ease-out both; }
+@keyframes fsEntra { from { opacity: 0; } }
+.fs-ov.sai { opacity: 0; transition: opacity .45s ease; pointer-events: none; }
+.fs-texto { position: absolute; left: 0; right: 0; top: 7vh; padding: 0 20px; z-index: 3; pointer-events: none; }
+.fs-sobre { font: 700 clamp(13px, 2vh, 17px) var(--serif); letter-spacing: .22em; text-transform: uppercase; color: #ffe9a8; text-shadow: 0 2px 6px #000; animation: rise .7s .3s ease-out both; }
+.fs-tit { margin: 4px 0 6px; font: 700 clamp(32px, 7.4vh, 64px)/1.1 var(--deco); color: #fff6da; text-shadow: 0 3px 0 #8a1626, 0 0 34px rgba(255,215,94,.55); animation: fsTit .9s .45s cubic-bezier(.3,1.5,.5,1) both; }
+.fs-tit span { color: #ffd75e; }
+@keyframes fsTit { from { opacity: 0; transform: scale(.6); } }
+.fs-msg { max-width: 560px; margin: 0 auto; text-wrap: balance; font: 500 clamp(15px, 2.5vh, 19px)/1.45 var(--sans); color: #f4ecd8; text-shadow: 0 1px 5px #000, 0 0 14px rgba(0,0,0,.7); animation: rise .7s .9s ease-out both; }
+.fs-dica { margin: 8px 0 0; font: 600 16px var(--sans); color: #ffe9a8; text-shadow: 0 1px 5px #000; animation: rise .7s 1.5s ease-out both; }
+.fs-ok { position: absolute; z-index: 6; left: 50%; bottom: 22px; transform: translateX(-50%); min-width: 190px; justify-content: center; text-align: center; box-shadow: 0 8px 26px rgba(0,0,0,.6); }
+.fs-ok:hover, .fs-ok:active { transform: translateX(-50%); }
+.fs-chao { position: absolute; left: 0; right: 0; bottom: 0; height: 46vh; z-index: 2; pointer-events: none; }
+.fs-lontra { display: block; width: 84px; height: 84px; background-size: 336px 84px; image-rendering: pixelated; animation: sprite4 .52s steps(4) infinite; filter: drop-shadow(0 6px 5px rgba(0,0,0,.4)); }
+.fs-lontra.natal { background-image: url("lontrinha-comemorando-natal.png"); }
+.fs-lontra.ano { background-image: url("lontrinha-comemorando-ano.png"); }
+.fs-digitos { display: inline-flex; --u: 4px; }
+.fs-digitos i { width: calc(20 * var(--u)); height: calc(26 * var(--u)); background: url("ano-digitos.png") calc(var(--n) * -20 * var(--u)) 0 / calc(200 * var(--u)) calc(26 * var(--u)) no-repeat; image-rendering: pixelated; }
+
+/* ---------- Natal ---------- */
+.fs-natal { background: linear-gradient(180deg, #060b24 0%, #14245a 48%, #41508e 78%, #8d8fb8 100%); }
+.fs-ceu, .fs-neve, .fs-estrelas { position: absolute; inset: 0; pointer-events: none; }
+.fs-lua { position: absolute; left: 7%; top: 30%; width: 108px; height: 108px; border-radius: 50%; background: radial-gradient(circle at 38% 36%, #fffdf0, #f3e6bb 62%, #d9c58c); box-shadow: 0 0 60px 18px rgba(255,244,200,.28); }
+.fs-estrelas i { position: absolute; width: 2px; height: 2px; background: #fff; animation: natalPisca 4s steps(1,end) infinite; animation-delay: var(--d); }
+.fs-treno { position: absolute; left: 0; top: 34vh; width: 252px; height: 102px; background: url("natal-treno.png") 0 0 / 252px 102px no-repeat; image-rendering: pixelated; animation: fsTreno 13s linear 1s infinite both; filter: drop-shadow(0 0 12px rgba(255,233,168,.45)); }
+@keyframes fsTreno {
+  0% { transform: translate(-280px, 8vh) rotate(-5deg); }
+  40% { transform: translate(40vw, -2vh) rotate(-3deg); }
+  75%, 100% { transform: translate(calc(100vw + 60px), -24vh) rotate(-9deg); }
+}
+.fs-neve { z-index: 4; }
+.fs-neve b { position: absolute; top: -10px; width: var(--s); height: var(--s); border-radius: 50%; background: #fff; opacity: .85; animation: natalNeve var(--t) linear infinite; animation-delay: var(--d); }
+.fs-natal .fs-chao::before, .fs-natal .fs-chao::after { content: ""; position: absolute; left: -15%; width: 80%; height: 210px; bottom: -70px; border-radius: 50%; background: linear-gradient(180deg, #fff, #cfdcf2 55%); }
+.fs-natal .fs-chao::after { left: auto; right: -18%; width: 92%; bottom: -92px; background: linear-gradient(180deg, #f4f8ff, #c2d2ec 55%); }
+.fs-natal .fs-chao > * { z-index: 1; }
+.fs-arvore { position: absolute; left: 50%; bottom: 92px; width: 180px; height: 240px; margin-left: -90px; margin-bottom: 14px; background: url("natal-arvore.png") 0 0 / 180px 240px no-repeat; image-rendering: pixelated; filter: drop-shadow(0 10px 8px rgba(20,30,70,.45)); animation: fsSobe .8s .2s cubic-bezier(.3,1.5,.5,1) both; transform-origin: 50% 100%; }
+@keyframes fsSobe { from { transform: scale(0); } }
+.fs-topo { position: absolute; left: 50%; top: -30px; width: 55px; height: 55px; margin-left: -27px; background: url("natal-estrela.png") center / contain no-repeat; image-rendering: pixelated; animation: fsEstrela .7s 3.3s cubic-bezier(.3,1.8,.5,1) both; filter: drop-shadow(0 0 16px #ffe27a); }
+@keyframes fsEstrela { from { transform: scale(0) rotate(-180deg); } }
+.fs-bolas i { position: absolute; width: 11px; height: 11px; margin: -5px; border-radius: 50%; background: var(--c); box-shadow: 0 0 14px 5px var(--c); animation: fsAcende .3s calc(1.1s + var(--i) * .16s) ease-out both, natalPisca 1.6s calc(4s + var(--i) * .2s) steps(1,end) infinite; }
+@keyframes fsAcende { from { opacity: 0; transform: scale(0); } to { opacity: 1; transform: none; } }
+.fs-roda { position: absolute; bottom: 112px; display: flex; gap: 8px; }
+.fs-roda.esq { right: calc(50% + 104px); animation: rise .6s .8s ease-out both; }
+.fs-roda.dir { left: calc(50% + 104px); animation: rise .6s 1s ease-out both; }
+.fs-roda.dir .fs-lontra { scale: -1 1; }
+.fs-roda .fs-lontra:nth-child(even) { animation-delay: -.26s; margin-top: 10px; }
+.fs-boneco { position: absolute; bottom: 104px; right: calc(50% + 310px); width: 88px; height: 120px; background: url("natal-boneco.png") 0 0 / 88px 120px no-repeat; image-rendering: pixelated; }
+.fs-presentes { position: absolute; left: 0; right: 0; bottom: 68px; display: flex; justify-content: center; gap: 26px; pointer-events: none; }
+.fs-presente { position: relative; width: 48px; height: 56px; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; animation: natalChega .55s calc(1.6s + var(--i) * .14s) cubic-bezier(.3,1.6,.5,1) both; }
+.fs-presente:hover:not(:disabled) .tampa { transform: translateY(-5px) rotate(-5deg); }
+.fs-presente:focus-visible { outline: 3px solid #ffd75e; outline-offset: 3px; border-radius: 6px; }
+.fs-presente .corpo { position: absolute; left: 2px; bottom: 0; width: 44px; height: 30px; background: url("natal-caixa.png") 0 0 / 44px 30px no-repeat; image-rendering: pixelated; }
+.fs-presente .tampa { position: absolute; left: -2px; bottom: 24px; width: 52px; height: 26px; background: url("natal-tampa.png") 0 0 / 52px 26px no-repeat; image-rendering: pixelated; transition: transform .2s; }
+.fs-presente:nth-child(2) span { filter: hue-rotate(220deg); }
+.fs-presente:nth-child(3) span { filter: hue-rotate(130deg); }
+.fs-presente:nth-child(5) span { filter: hue-rotate(270deg); }
+.fs-presente.aberto { cursor: default; }
+.fs-presente.aberto .tampa { transform: translate(20px, -44px) rotate(50deg); opacity: 0; transition: transform .5s, opacity .5s; }
+.fs-loot { display: inline-flex; flex-direction: column; margin-top: 12px; padding: 9px 20px 10px; border-radius: 10px; background: rgba(6,9,22,.9); border: 1px solid var(--q); box-shadow: 0 0 24px -4px var(--q); animation: fsTit .4s cubic-bezier(.3,1.6,.5,1) both; }
+.fs-loot.epico { --q: #b565f5; } .fs-loot.lendario { --q: #ff9a3c; } .fs-loot.raro { --q: #4a9bff; }
+.fs-loot small { color: #c5cbe0; font: 500 12px var(--sans); }
+.fs-loot b { color: var(--q); font: 700 18px var(--sans); }
+.fs-loot span { color: #ffe9a8; font: 500 14px var(--sans); }
+
+/* ---------- Ano Novo ---------- */
+.fs-ano { background: radial-gradient(900px 600px at 50% 110%, rgba(176,134,244,.45), transparent 70%), linear-gradient(180deg, #07041a, #1b1046 60%, #33206e); }
+.fs-fogos { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fs-confete { position: absolute; inset: 0; pointer-events: none; }
+.fs-confete b { position: absolute; top: -12px; width: 7px; height: 12px; background: var(--c); animation: fsConfete var(--t) linear infinite; animation-delay: var(--d); }
+@keyframes fsConfete { to { transform: translate(var(--x), 106vh) rotate(900deg); } }
+.fs-ano .fs-texto { top: 12vh; }
+.fs-ano .fs-sobre { font-size: clamp(18px, 3.4vh, 28px); letter-spacing: .1em; }
+.fs-ano .fs-digitos { --u: clamp(4px, 1vh, 8px); margin: 18px 0 14px; filter: drop-shadow(0 0 26px rgba(250,232,160,.5)); }
+.fs-ano .fs-digitos i { animation: fsBalao .8s calc(.3s + var(--i) * .15s) cubic-bezier(.3,1.5,.5,1) both; }
+@keyframes fsBalao { from { transform: translateY(60vh); } }
+.fs-roda.meio { left: 0; right: 0; bottom: 84px; justify-content: center; align-items: flex-end; gap: 14px; }
+.fs-garrafa { width: 54px; height: 102px; background: url("ano-champanhe.png") 0 0 / 54px 102px no-repeat; image-rendering: pixelated; }
+.fs-tacas { width: 90px; height: 78px; background: url("ano-tacas.png") 0 0 / 90px 78px no-repeat; image-rendering: pixelated; }
+.fs-dez { position: fixed; inset: 0; z-index: 38; display: grid; place-items: center; background: radial-gradient(circle, rgba(27,16,70,.82), rgba(7,4,26,.5)); pointer-events: none; }
+.fs-dez .fs-digitos { --u: 11px; animation: fsTit .35s cubic-bezier(.3,1.6,.5,1) both; filter: drop-shadow(0 0 34px rgba(250,232,160,.6)); }
+
+/* ---------- a lontrinha troca a decoração ---------- */
+.ano-cortina { position: fixed; inset: 0; z-index: 39; overflow: hidden; pointer-events: none; }
+.ano-cortina .faixa { position: absolute; top: 0; bottom: 0; left: 0; width: 130vw; background: linear-gradient(90deg, transparent, #2c1f63 22%, #7e4cce 45%, #e2ba50 72%, #fff6c8 88%, transparent); animation: anoFaixa 2.3s ease-in-out both; }
+.ano-cortina .corre { position: absolute; left: 0; bottom: 12vh; scale: 2; animation: sprite4 .4s steps(4) infinite, anoCorre 2.3s ease-in-out both; }
+@keyframes anoFaixa { from { transform: translateX(-130vw); } to { transform: translateX(105vw); } }
+@keyframes anoCorre { from { translate: -15vw 0; } 50% { translate: 50vw -5vh; } to { translate: 112vw 0; } }
+
+/* ---------- tema de fim de ano: cores do app inteiro ---------- */
+body.ano {
+  --navy-950: #0a0619; --navy-900: #130b2e; --navy-800: #20134a; --navy-700: #322069;
+  --royal: #57359c; --royal-hi: #7e4cce;
+  --gold: #e2ba50; --gold-hi: #fae8a0; --gold-lo: #9a7424;
+}
+body.ano .sky {
+  background:
+    radial-gradient(1100px 560px at 50% -10%, rgba(126,76,206,.5), transparent 62%),
+    radial-gradient(900px 520px at 100% 100%, rgba(226,186,80,.2), transparent 62%),
+    radial-gradient(700px 460px at 0 100%, rgba(255,143,176,.1), transparent 62%),
+    linear-gradient(180deg, var(--navy-900), var(--navy-950));
+}
+.ano-fogos { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .75; }
+
+.ano-conta {
+  margin: 0 auto 0 36px; padding: 6px 16px 7px 12px; border-radius: 12px; cursor: pointer; text-align: left;
+  display: flex; align-items: center; gap: 10px; color: #fff;
+  background: linear-gradient(180deg, rgba(126,76,206,.5), rgba(50,32,105,.6));
+  border: 1px solid rgba(226,186,80,.6); box-shadow: 0 0 20px rgba(176,134,244,.25), inset 0 1px 0 rgba(255,255,255,.14);
+  animation: rise .5s ease-out both;
+}
+.ano-conta:hover { border-color: var(--gold-hi); }
+.ano-conta:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 2px; }
+.ac-ic { width: 45px; height: 39px; flex: none; background: url("ano-tacas.png") 0 0 / 45px 39px no-repeat; image-rendering: pixelated; }
+.ac-txt { display: flex; flex-direction: column; line-height: 1.1; }
+.ac-tit { font: 700 11px var(--serif); letter-spacing: .16em; text-transform: uppercase; color: #e5d6ff; white-space: nowrap; }
+.ac-num { font: 700 19px var(--serif); color: var(--gold-hi); text-shadow: 0 2px 0 rgba(0,0,0,.5); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ac-num small { font: 600 12px var(--sans); color: #e5d6ff; margin: 0 6px 0 2px; }
+
+/* bandeirinhas no cabeçalho */
+.ano-bandeiras { position: absolute; left: 0; right: 0; bottom: -17px; height: 18px; z-index: 5; display: flex; overflow: hidden; pointer-events: none; border-top: 2px solid var(--gold-lo); }
+.ano-bandeiras i { flex: 1 0 26px; height: 15px; margin: 0 2px; clip-path: polygon(0 0, 100% 0, 50% 100%); background: linear-gradient(180deg, #fae8a0, #c99a34); }
+.ano-bandeiras i:nth-child(3n+2) { background: linear-gradient(180deg, #b086f4, #57359c); }
+.ano-bandeiras i:nth-child(3n) { background: linear-gradient(180deg, #fff, #b9c0d8); }
+
+/* relógio no brasão, estrela nos cartões */
+.ano-relogio { position: absolute; z-index: 0; left: 50%; top: 50%; width: 90px; height: 90px; margin: -45px 0 0 -45px; background: url("ano-relogio.png") 0 0 / 90px 90px no-repeat; image-rendering: pixelated; filter: drop-shadow(0 3px 5px rgba(0,0,0,.5)); }
+body.ano .card::after { content: ""; position: absolute; right: -9px; top: -11px; width: 30px; height: 30px; background: url("ano-estrela.png") 0 0 / 30px 30px no-repeat; image-rendering: pixelated; transform: rotate(12deg); filter: drop-shadow(0 2px 3px rgba(0,0,0,.6)); pointer-events: none; z-index: 3; }
+
+/* chapéu de festa na lontrinha e nos amigos */
+body.ano .mascot-sprite.parada { background-image: url("lontrinha-parada-ano.png"); }
+body.ano .mascot-sprite.avisando { background-image: url("lontrinha-avisando-ano.png"); }
+body.ano .mascot-sprite.trabalhando { background-image: url("lontrinha-trabalhando-ano.png"); }
+body.ano .mascot-sprite.comemorando { background-image: url("lontrinha-comemorando-ano.png"); }
+body.ano .mascot-sprite.lutando { background-image: url("lontrinha-luta-ano.png"); }
+body.ano .fr-lvl::before { content: ""; position: absolute; top: -11px; left: 20px; width: 21px; height: 24px; background: url("ano-chapeu.png") 0 0 / 21px 24px no-repeat; image-rendering: pixelated; transform: rotate(16deg); filter: drop-shadow(0 2px 2px rgba(0,0,0,.5)); pointer-events: none; }
+
+/* cantos */
+.ano-canto { position: fixed; right: 16px; bottom: 36px; z-index: 4; display: flex; align-items: flex-end; gap: 6px; pointer-events: none; }
+.ano-baloes .fs-digitos { --u: 2px; filter: drop-shadow(0 4px 5px rgba(0,0,0,.5)); }
+.ano-baloes i:nth-child(even) { margin-top: -7px; }
+.ano-garrafa { width: 36px; height: 68px; background: url("ano-champanhe.png") 0 0 / 36px 68px no-repeat; image-rendering: pixelated; }
+.ano-tacas { width: 45px; height: 39px; background: url("ano-tacas.png") 0 0 / 45px 39px no-repeat; image-rendering: pixelated; }
+.ano-uvas { flex: none; width: 33px; height: 39px; background: url("ano-uvas.png") 0 0 / 33px 39px no-repeat; image-rendering: pixelated; }
+
+/* ---------- janela estreita ou baixa ---------- */
+@media (max-width: 900px) { .fs-boneco { display: none; } .ano-conta { margin-left: 12px; } }
+@media (max-width: 640px) { .fs-roda.esq .fs-lontra:first-child, .fs-roda.dir .fs-lontra:last-child { display: none; } .fs-lua { opacity: .5; } .fs-presentes { gap: 12px; } .ano-baloes { display: none; } }
+@media (max-height: 700px) { .fs-natal .fs-chao { scale: .78; transform-origin: 50% 100%; } .fs-presentes { bottom: 88px; } .fs-arvore, .fs-roda { margin-bottom: 26px; } .fs-texto { top: 4vh; } .fs-ano .fs-texto { top: 6vh; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .fs-ov, .fs-ov *, .ano-conta, .fs-dez * { animation: none !important; }
+  .fs-neve, .fs-confete { display: none; }
+  .fs-treno { transform: translate(8vw, -14vh); }
+}

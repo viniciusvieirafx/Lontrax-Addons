@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -9,7 +9,7 @@
     <AssemblyName>Lontrax Addons</AssemblyName>
     <RootNamespace>LontraxAddons</RootNamespace>
     <ApplicationIcon>..\assets\brasao.ico</ApplicationIcon>
-    <Version>1.9.23</Version>
+    <Version>1.9.24</Version>
     <Product>Lontrax Addons</Product>
     <Company>Lontrax</Company>
     <Description>Instala e atualiza os addons da galera Lontrax</Description>
@@ -46,6 +46,9 @@
     <EmbeddedResource Include="ui\natal.css" LogicalName="ui.natal.css" />
     <EmbeddedResource Include="ui\natal.js" LogicalName="ui.natal.js" />
     <EmbeddedResource Include="ui\natal-*.png" LogicalName="ui.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="ui\festas.css" LogicalName="ui.festas.css" />
+    <EmbeddedResource Include="ui\festas.js" LogicalName="ui.festas.js" />
+    <EmbeddedResource Include="ui\ano-*.png" LogicalName="ui.%(Filename)%(Extension)" />
     <!-- Mercado: recipes + house list, so the tab opens at once (refreshed from Blizzard weekly) -->
     <EmbeddedResource Include="data\receitas.json" LogicalName="data.receitas.json" />
     <EmbeddedResource Include="data\casas.json" LogicalName="data.casas.json" />
