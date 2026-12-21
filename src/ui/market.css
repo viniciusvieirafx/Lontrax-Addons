@@ -310,3 +310,13 @@ body.paused .medal { animation-play-state: paused; }
 .cost-alert { margin: 8px 0; padding: 8px 10px; border-radius: 8px; font-size: 13.5px; border: 1px solid rgba(217,180,90,.25); background: rgba(8,17,41,.6); }
 .cost-alert.caro { border-color: rgba(255,154,107,.5); background: rgba(160,70,30,.2); } .cost-alert.caro b { color: #ff9a6b; }
 .cost-alert.barato { border-color: rgba(111,224,138,.45); background: rgba(47,143,70,.17); } .cost-alert.barato b { color: #6fe08a; }
+
+/* Ícone do item, com a borda na cor da qualidade (como no jogo) */
+.it-ic { display: inline-block; flex: none; width: 24px; height: 24px; margin: -4px 8px -4px 0; vertical-align: middle; overflow: hidden; box-sizing: border-box; border: 1px solid #5b6684; border-radius: 5px; background: rgba(5,10,24,.7); }
+.it-ic img { display: block; width: 100%; height: 100%; transform: scale(1.1); }
+.it-ic.big { width: 42px; height: 42px; margin: 0 10px 0 0; border-width: 2px; border-radius: 8px; }
+.it-ic.b2 { border-color: #1eb80a; } .it-ic.b3 { border-color: #2f7fe6; } .it-ic.b4 { border-color: #a24be0; } .it-ic.b5 { border-color: #ff8000; }
+.need-list .it-ic { align-self: center; margin: 0 4px 0 0; }
+.ah-best .it-ic.big { margin: 0; }
+.ah-detail h4:has(.it-ic) { display: flex; align-items: center; padding-right: 28px; }
+.bags-table td:first-child:has(.it-ic) { white-space: nowrap; }

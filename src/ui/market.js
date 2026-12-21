@@ -23,6 +23,18 @@
     const p = (st.profissoes || []).find((x) => x.nome === pt);
     return (p && EN.profissoes[p.id]) || pt;
   };
+  // ---------- item icons ----------
+  // icones.json (tools/make_icones.py) only says which icon each item uses; the pictures come from the web
+  // (Blizzard's icon server; the newest Forever ones from Wowhead). Offline or unknown item: a neutral square.
+  let IC = null;
+  function icon(id, big) {
+    const v = IC && IC.itens[id];
+    if (v == null) return `<span class="it-ic${big ? " big" : ""}" aria-hidden="true"></span>`;
+    const i = Math.floor(v / 10);
+    const url = (i < IC.wowhead ? "https://render.worldofwarcraft.com/us/icons/56/" : "https://wow.zamimg.com/images/wow/icons/large/") + IC.nomes[i] + ".jpg";
+    return `<span class="it-ic b${v % 10}${big ? " big" : ""}" aria-hidden="true"><img src="${url}" alt="" loading="lazy" referrerpolicy="no-referrer"></span>`;
+  }
+  document.addEventListener("error", (e) => { if (e.target.matches && e.target.matches(".it-ic img")) e.target.remove(); }, true);
   let rawRows = [];     // rows exactly as the app computed them
   let rows = [];        // every recipe of the chosen professions (after the "ignore material cost" toggle)
   // "Ignorar custo do material": materials count as free (already farmed), so profit = sale − AH cut.
@@ -219,7 +231,7 @@
     if (t != null && t > 0.05) why.push(`preço subindo (▲ ${Math.round(t * 100)}%)`);
     const pj = st.personagem;
     box.innerHTML = `<span class="medal big" aria-hidden="true"><span>1</span></span>
-      <div class="best-txt"><div class="best-k">Melhor do dia${pj ? " para " + esc(pj.nome.split(" ")[0]) : ""}</div>
+      ${icon(best.item, true)}<div class="best-txt"><div class="best-k">Melhor do dia${pj ? " para " + esc(pj.nome.split(" ")[0]) : ""}</div>
       <div class="best-n">${esc(tName(best))} <span class="flat">· ${esc(tProf(best.profissao))}</span></div>
       <div class="best-why">${why.join(" · ")}</div></div>
       <button class="best-go" type="button">Ver receita</button>`;
@@ -250,7 +262,7 @@
       const tTxt = t == null ? "—" : (t > 0 ? "▲ " : t < 0 ? "▼ " : "") + Math.abs(Math.round(t * 100)) + "%";
       const qtd = r.qtdFeita > 1 ? ` <span class="flat">x${r.qtdFeita}</span>` : "";
       tr.innerHTML =
-        `<td class="item" title="${esc(tName(r))}">${tags}${esc(tName(r))}${qtd}</td>` +
+        `<td class="item" title="${esc(tName(r))}">${icon(r.item)}${tags}${esc(tName(r))}${qtd}</td>` +
         `<td class="prof">${esc(tProf(r.profissao))}</td>` +
         `<td class="num">${noCost() ? '<span class="flat">ignorado</span>' : r.completo ? money(r.custo) + costArrow(r) : '<span class="neg">falta material</span>'}</td>` +
         `<td class="num">${money(r.venda)}</td>` +
@@ -321,7 +333,7 @@
     if (!r) { d.hidden = true; return; }
     d.hidden = false;
     const fee = r.venda == null ? null : Math.round(r.venda * (st.taxa || 0.05));
-    let h = `<button class="ah-close" id="ah-close" type="button" title="Fechar">×</button><h4>${esc(tName(r))}</h4><div class="sub">${esc(tProf(r.profissao))} · ${esc(tCat(r))}${r.qtdFeita > 1 ? ` · faz ${r.qtdFeita} por vez` : ""}</div>`;
+    let h = `<button class="ah-close" id="ah-close" type="button" title="Fechar">×</button><h4>${icon(r.item, true)}${esc(tName(r))}</h4><div class="sub">${esc(tProf(r.profissao))} · ${esc(tCat(r))}${r.qtdFeita > 1 ? ` · faz ${r.qtdFeita} por vez` : ""}</div>`;
     // "To craft N× item you need": the shopping list, multiplied by how many you want to craft.
     const n = craftQty;
     const sabe = known ? (known.has(r.receita) ? '<span class="know yes">✓ Você já sabe essa receita</span>' : '<span class="know no">Você ainda não aprendeu essa receita</span>') : "";
@@ -337,7 +349,7 @@
       const where = m.fonte === "npc" ? '<span class="src npc">NPC</span>' : m.fonte === "ah" ? '<span class="src ah">AH</span>' : '<span class="src falta">SEM OFERTA</span>';
       const each = m.preco == null ? "" : ` <span class="flat">(${money(m.preco)} cada${m.fonte === "ah" ? ` · ${m.aVenda} à venda` : ""})</span>`;
       const short = m.fonte === "ah" && m.aVenda < m.qtd * n ? ' <span class="thin">não tem tudo na AH</span>' : "";
-      h += `<li><b class="q">${m.qtd * n}×</b> ${esc(tMat(m))} ${where}${each}${matTag(m)}${short}<span class="tot">${m.preco == null ? "—" : money(m.preco * m.qtd * n)}</span></li>`;
+      h += `<li><b class="q">${m.qtd * n}×</b> ${icon(m.id)}${esc(tMat(m))} ${where}${each}${matTag(m)}${short}<span class="tot">${m.preco == null ? "—" : money(m.preco * m.qtd * n)}</span></li>`;
     });
     h += `</ul>
       <div class="need-f"><span>Total dos materiais</span><b>${noCost() ? '<span class="flat">ignorado</span>' : r.completo ? money(r.custo * n) : "incompleto"}</b></div>
@@ -445,7 +457,7 @@
     if (!casas.length) { $("ah-compare-body").innerHTML = '<p class="note">Não consegui baixar os preços agora.</p>'; return; }
     lastCompare = m;
     const names = casas[0].itens.map((i) => (lang === "en" && EN && EN.itens[i.id]) || i.nome);
-    let h = `<table class="cmp"><thead><tr><th>Casa</th>${names.map((n) => `<th>${esc(n)}</th>`).join("")}<th>Anúncios</th><th></th></tr></thead><tbody>`;
+    let h = `<table class="cmp"><thead><tr><th>Casa</th>${names.map((n, i) => `<th>${icon(casas[0].itens[i].id)}${esc(n)}</th>`).join("")}<th>Anúncios</th><th></th></tr></thead><tbody>`;
     casas.forEach((c, i) => {
       h += `<tr class="${c.id === st.casa ? "mine" : ""}"><td>${esc(m.faction)} ${i + 1} (casa ${c.id})</td>` +
         c.itens.map((it) => `<td>${money(it.preco)}</td>`).join("") +
@@ -562,7 +574,7 @@
           : a.onde === "sem" ? '<span class="flat">ninguém vendendo: você escolhe o preço</span>'
           : a.onde === "ah" && a.aVenda > 200 ? '<span class="flat">muita gente vendendo: venda um pouco abaixo</span>' : "";
         const uni = a.unico ? ' <span class="unique-tag" title="Item Único: confira antes de vender">ÚNICO</span>' : "";
-        h += `<tr class="${a.unico ? "is-unique" : ""}"><td><span class="q${a.qualidade}">${esc(nome)}</span>${uni}</td><td class="num">${a.qtd}</td><td><span class="where ${a.onde}">${WHERE[a.onde] || a.onde}</span></td>
+        h += `<tr class="${a.unico ? "is-unique" : ""}"><td>${icon(a.id)}<span class="q${a.qualidade}">${esc(nome)}</span>${uni}</td><td class="num">${a.qtd}</td><td><span class="where ${a.onde}">${WHERE[a.onde] || a.onde}</span></td>
           <td class="num">${money(a.ganho)}</td><td class="num">${a.ahUnidade == null ? "—" : money(a.ahUnidade)}</td>
           <td class="num">${a.npcUnidade ? money(a.npcUnidade) : "—"}</td><td class="num">${a.ahUnidade == null ? "—" : a.aVenda}</td><td>${dica}</td></tr>`;
       });
@@ -654,7 +666,7 @@
       if (pt.includes(q) || en.includes(q)) hits.push(n);
       if (hits.length >= 12) break;
     }
-    box.innerHTML = hits.length ? hits.map((n, i) => `<button type="button" data-i="${i}">${esc(vName({ id: n.id, nome: n.nome }))}</button>`).join("")
+    box.innerHTML = hits.length ? hits.map((n, i) => `<button type="button" data-i="${i}">${icon(n.id)}${esc(vName({ id: n.id, nome: n.nome }))}</button>`).join("")
       : '<p class="flat">Nenhum item com esse nome. Dica: itens que você tem na mochila também aparecem (depois do /reload no jogo).</p>';
     box.hidden = false;
     box.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => pickVigia(hits[+b.dataset.i])));
@@ -677,7 +689,7 @@
       const sit = v.agora == null ? '<span class="flat">ninguém vendendo agora</span>'
         : v.bateu ? `<span class="vigia-ok">✓ Chegou no seu preço!</span>`
         : `<span class="flat">falta ${money(Math.abs(v.agora - v.preco))}</span>`;
-      h += `<tr class="${v.bateu ? "vigia-hit" : ""}"><td>${esc(vName(v))}</td><td>${quer}</td><td class="num">${money(v.preco, { full: true })}</td>
+      h += `<tr class="${v.bateu ? "vigia-hit" : ""}"><td>${icon(v.item)}${esc(vName(v))}</td><td>${quer}</td><td class="num">${money(v.preco, { full: true })}</td>
         <td class="num">${v.agora == null ? "—" : money(v.agora, { full: true })}${v.agora != null ? ` <span class="flat">(${v.aVenda} à venda)</span>` : ""}</td>
         <td>${sit}</td><td class="num"><button class="link small" type="button" data-edit="${i}">Mudar</button> <button class="vigia-x" type="button" data-del="${i}" title="Tirar da lista">×</button></td></tr>`;
     });
@@ -809,6 +821,15 @@
       case "ahInfo": toast("ok", m.text); break;
     }
   });
+
+  fetch("icones.json").then((r) => (r.ok ? r.json() : null)).then((d) => {
+    if (!d) return;
+    IC = d;
+    if (st.hasKeys !== undefined) { renderRows(); renderDetail(); }
+    if (compareOpen && lastCompare) renderCompare(lastCompare);
+    if (bagsOpen) renderBags();
+    renderVigia();
+  }).catch(() => {});
 
   // The app opens on Addons; only Mercado is remembered (it opens straight away if you were there).
   // Remembering every tab made the app keep jumping to Profissões/Kills, which the owner found annoying.

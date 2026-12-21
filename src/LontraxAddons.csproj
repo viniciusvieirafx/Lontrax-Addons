@@ -9,7 +9,7 @@
     <AssemblyName>Lontrax Addons</AssemblyName>
     <RootNamespace>LontraxAddons</RootNamespace>
     <ApplicationIcon>..\assets\brasao.ico</ApplicationIcon>
-    <Version>1.9.24</Version>
+    <Version>1.9.25</Version>
     <Product>Lontrax Addons</Product>
     <Company>Lontrax</Company>
     <Description>Instala e atualiza os addons da galera Lontrax</Description>
@@ -50,6 +50,7 @@
     <EmbeddedResource Include="ui\festas.js" LogicalName="ui.festas.js" />
     <EmbeddedResource Include="ui\ano-*.png" LogicalName="ui.%(Filename)%(Extension)" />
     <!-- Mercado: recipes + house list, so the tab opens at once (refreshed from Blizzard weekly) -->
+    <EmbeddedResource Include="ui\icones.json" LogicalName="ui.icones.json" />
     <EmbeddedResource Include="data\receitas.json" LogicalName="data.receitas.json" />
     <EmbeddedResource Include="data\casas.json" LogicalName="data.casas.json" />
     <EmbeddedResource Include="data\nomes-en.json" LogicalName="data.nomes-en.json" />
