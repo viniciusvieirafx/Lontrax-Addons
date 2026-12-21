@@ -320,3 +320,18 @@ body.paused .medal { animation-play-state: paused; }
 .ah-best .it-ic.big { margin: 0; }
 .ah-detail h4:has(.it-ic) { display: flex; align-items: center; padding-right: 28px; }
 .bags-table td:first-child:has(.it-ic) { white-space: nowrap; }
+
+/* Tooltip do item ao passar o mouse (cores iguais às do jogo) */
+.item-tip { position: fixed; z-index: 400; max-width: 330px; min-width: 150px; padding: 10px 12px; box-sizing: border-box; pointer-events: none; background: rgba(7,12,30,.97); border: 1px solid rgba(217,180,90,.65); border-radius: 8px; box-shadow: 0 10px 28px rgba(0,0,0,.6); color: #fff; font: 13px/1.45 var(--sans); }
+.item-tip[hidden] { display: none; }
+.item-tip table { border-collapse: collapse; width: 100%; }
+.item-tip td, .item-tip th { padding: 0; border: 0; background: none; font: inherit; color: inherit; letter-spacing: 0; text-transform: none; vertical-align: top; }
+.item-tip th { text-align: right; padding-left: 14px; }
+.item-tip b { font: 700 15px/1.3 var(--sans); }
+.item-tip .q, .item-tip .toycolor { color: #ffd34d; }
+.item-tip .q0 { color: #9d9d9d; } .item-tip .q1 { color: #fff; } .item-tip .q2 { color: #1eff00; } .item-tip .q3 { color: #4a9cff; } .item-tip .q4 { color: #c477ff; } .item-tip .q5 { color: #ff8000; }
+.item-tip .indent { padding-left: 10px; }
+.item-tip .moneygold::after { content: "g"; color: #ffd200; } .item-tip .moneysilver::after { content: "s"; color: #c7c7cf; } .item-tip .moneycopper::after { content: "c"; color: #eda55f; }
+.item-tip .tip-ah { margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(217,180,90,.25); color: var(--gold-hi); }
+.item-tip .tip-src { margin-top: 4px; font-size: 10.5px; color: var(--muted); text-align: right; }
+.tip-on .it-ic:not(.big) { vertical-align: middle; }

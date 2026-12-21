@@ -35,6 +35,76 @@
     return `<span class="it-ic b${v % 10}${big ? " big" : ""}" aria-hidden="true"><img src="${url}" alt="" loading="lazy" referrerpolicy="no-referrer"></span>`;
   }
   document.addEventListener("error", (e) => { if (e.target.matches && e.target.matches(".it-ic img")) e.target.remove(); }, true);
+  // ---------- item tooltip (mouse over, like in the game) ----------
+  // Anything with data-tip="<item id>" shows it. The text comes from Wowhead's tooltip service (WoW Forever, PT or EN).
+  const tipCache = new Map();
+  let tipBox = null, tipFor = null, tipTimer = 0, tipXY = [0, 0];
+  const TIP_TAGS = new Set(["TABLE", "TBODY", "TR", "TD", "TH", "BR", "B", "SPAN", "DIV"]);
+  const TIP_CLASS = /^(q\d?|c\d+|money(gold|silver|copper)|toycolor|indent|whtt-(sellprice|ilvl|maxstack|droppedby))$/;
+  // The page can talk to the app, so nothing from outside goes in as it came: only plain layout tags, no attributes but known classes.
+  function cleanTip(html) {
+    const out = document.createDocumentFragment();
+    (function copy(from, to) {
+      from.childNodes.forEach((n) => {
+        if (n.nodeType === 3) { to.append(n.data); return; }
+        if (n.nodeType !== 1 || /^(SCRIPT|STYLE|TEMPLATE|IFRAME)$/.test(n.tagName)) return;
+        const el = document.createElement(TIP_TAGS.has(n.tagName) ? n.tagName : "SPAN");
+        el.className = [...n.classList].filter((c) => TIP_CLASS.test(c)).join(" ");
+        copy(n, el);
+        to.append(el);
+      });
+    })(new DOMParser().parseFromString(String(html), "text/html").body, out);
+    return out;
+  }
+  function loadTip(id) {
+    const key = lang + id;
+    if (!tipCache.has(key)) {
+      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 8000);
+      tipCache.set(key, fetch(`https://nether.wowhead.com/forever/tooltip/item/${id}?locale=${lang === "en" ? 0 : 8}`, { signal: ctl.signal, referrerPolicy: "no-referrer", credentials: "omit" })
+        .then((r) => (r.ok ? r.json() : r.status === 404 ? { nada: true } : Promise.reject(r.status)))
+        .catch(() => { tipCache.delete(key); return { erro: true }; }) // no internet: try again next time
+        .finally(() => clearTimeout(t)));
+    }
+    return tipCache.get(key);
+  }
+  function placeTip() {
+    const [x, y] = tipXY, w = tipBox.offsetWidth, h = tipBox.offsetHeight;
+    tipBox.style.left = Math.max(6, x + 18 + w + 6 <= innerWidth ? x + 18 : x - w - 14) + "px";
+    tipBox.style.top = Math.max(6, Math.min(innerHeight - h - 6, y + 14)) + "px";
+  }
+  function hideTip() { clearTimeout(tipTimer); tipFor = null; if (tipBox) tipBox.hidden = true; }
+  async function showTip(el) {
+    const id = +el.dataset.tip;
+    if (!tipBox) { tipBox = document.createElement("div"); tipBox.className = "item-tip"; tipBox.hidden = true; document.body.appendChild(tipBox); }
+    const wait = setTimeout(() => { if (tipFor === el) { tipBox.innerHTML = '<span class="flat">Buscando…</span>'; tipBox.hidden = false; placeTip(); } }, 250);
+    const d = await loadTip(id);
+    clearTimeout(wait);
+    if (tipFor !== el || !el.isConnected) { if (tipFor === el) hideTip(); return; }
+    tipBox.innerHTML = "";
+    if (d.tooltip) tipBox.append(cleanTip(d.tooltip));
+    else {
+      const v = IC && IC.itens[id];
+      tipBox.innerHTML = `<b class="q${v == null ? 1 : v % 10}">${esc(el.dataset.nome)}</b><div class="flat">${d.erro ? "Não consegui buscar os detalhes agora." : "Ainda não há detalhes deste item."}</div>`;
+    }
+    const ah = currentPrice(id);
+    if (ah != null) tipBox.insertAdjacentHTML("beforeend", `<div class="tip-ah">Mais barato na AH: ${money(ah, { full: true })}</div>`);
+    if (d.tooltip) tipBox.insertAdjacentHTML("beforeend", '<div class="tip-src">dados: Wowhead</div>');
+    tipBox.hidden = false;
+    placeTip();
+  }
+  const tipAttr = (id, nome) => ` data-tip="${+id}" data-nome="${esc(nome)}"`;
+  document.addEventListener("mouseover", (e) => {
+    const el = e.target.closest ? e.target.closest("[data-tip]") : null;
+    if (el === tipFor) return;
+    hideTip();
+    if (!el || !+el.dataset.tip) return;
+    tipFor = el;
+    tipTimer = setTimeout(() => showTip(el), 120);
+  });
+  document.addEventListener("mousemove", (e) => { tipXY = [e.clientX, e.clientY]; if (tipBox && !tipBox.hidden) placeTip(); });
+  document.addEventListener("mousedown", hideTip);
+  document.addEventListener("scroll", hideTip, true);
+  document.documentElement.addEventListener("mouseleave", hideTip);
   let rawRows = [];     // rows exactly as the app computed them
   let rows = [];        // every recipe of the chosen professions (after the "ignore material cost" toggle)
   // "Ignorar custo do material": materials count as free (already farmed), so profit = sale − AH cut.
@@ -231,8 +301,8 @@
     if (t != null && t > 0.05) why.push(`preço subindo (▲ ${Math.round(t * 100)}%)`);
     const pj = st.personagem;
     box.innerHTML = `<span class="medal big" aria-hidden="true"><span>1</span></span>
-      ${icon(best.item, true)}<div class="best-txt"><div class="best-k">Melhor do dia${pj ? " para " + esc(pj.nome.split(" ")[0]) : ""}</div>
-      <div class="best-n">${esc(tName(best))} <span class="flat">· ${esc(tProf(best.profissao))}</span></div>
+      <span class="tip-on"${tipAttr(best.item, tName(best))}>${icon(best.item, true)}</span><div class="best-txt"><div class="best-k">Melhor do dia${pj ? " para " + esc(pj.nome.split(" ")[0]) : ""}</div>
+      <div class="best-n"><span class="tip-on"${tipAttr(best.item, tName(best))}>${esc(tName(best))}</span> <span class="flat">· ${esc(tProf(best.profissao))}</span></div>
       <div class="best-why">${why.join(" · ")}</div></div>
       <button class="best-go" type="button">Ver receita</button>`;
     box.querySelector(".best-go").addEventListener("click", () => { selected = best.receita; renderRows(); renderDetail(); });
@@ -262,7 +332,7 @@
       const tTxt = t == null ? "—" : (t > 0 ? "▲ " : t < 0 ? "▼ " : "") + Math.abs(Math.round(t * 100)) + "%";
       const qtd = r.qtdFeita > 1 ? ` <span class="flat">x${r.qtdFeita}</span>` : "";
       tr.innerHTML =
-        `<td class="item" title="${esc(tName(r))}">${icon(r.item)}${tags}${esc(tName(r))}${qtd}</td>` +
+        `<td class="item"${tipAttr(r.item, tName(r))}>${icon(r.item)}${tags}${esc(tName(r))}${qtd}</td>` +
         `<td class="prof">${esc(tProf(r.profissao))}</td>` +
         `<td class="num">${noCost() ? '<span class="flat">ignorado</span>' : r.completo ? money(r.custo) + costArrow(r) : '<span class="neg">falta material</span>'}</td>` +
         `<td class="num">${money(r.venda)}</td>` +
@@ -333,7 +403,7 @@
     if (!r) { d.hidden = true; return; }
     d.hidden = false;
     const fee = r.venda == null ? null : Math.round(r.venda * (st.taxa || 0.05));
-    let h = `<button class="ah-close" id="ah-close" type="button" title="Fechar">×</button><h4>${icon(r.item, true)}${esc(tName(r))}</h4><div class="sub">${esc(tProf(r.profissao))} · ${esc(tCat(r))}${r.qtdFeita > 1 ? ` · faz ${r.qtdFeita} por vez` : ""}</div>`;
+    let h = `<button class="ah-close" id="ah-close" type="button" title="Fechar">×</button><h4${tipAttr(r.item, tName(r))}>${icon(r.item, true)}${esc(tName(r))}</h4><div class="sub">${esc(tProf(r.profissao))} · ${esc(tCat(r))}${r.qtdFeita > 1 ? ` · faz ${r.qtdFeita} por vez` : ""}</div>`;
     // "To craft N× item you need": the shopping list, multiplied by how many you want to craft.
     const n = craftQty;
     const sabe = known ? (known.has(r.receita) ? '<span class="know yes">✓ Você já sabe essa receita</span>' : '<span class="know no">Você ainda não aprendeu essa receita</span>') : "";
@@ -349,7 +419,7 @@
       const where = m.fonte === "npc" ? '<span class="src npc">NPC</span>' : m.fonte === "ah" ? '<span class="src ah">AH</span>' : '<span class="src falta">SEM OFERTA</span>';
       const each = m.preco == null ? "" : ` <span class="flat">(${money(m.preco)} cada${m.fonte === "ah" ? ` · ${m.aVenda} à venda` : ""})</span>`;
       const short = m.fonte === "ah" && m.aVenda < m.qtd * n ? ' <span class="thin">não tem tudo na AH</span>' : "";
-      h += `<li><b class="q">${m.qtd * n}×</b> ${icon(m.id)}${esc(tMat(m))} ${where}${each}${matTag(m)}${short}<span class="tot">${m.preco == null ? "—" : money(m.preco * m.qtd * n)}</span></li>`;
+      h += `<li><b class="q">${m.qtd * n}×</b> <span class="tip-on"${tipAttr(m.id, tMat(m))}>${icon(m.id)}${esc(tMat(m))}</span> ${where}${each}${matTag(m)}${short}<span class="tot">${m.preco == null ? "—" : money(m.preco * m.qtd * n)}</span></li>`;
     });
     h += `</ul>
       <div class="need-f"><span>Total dos materiais</span><b>${noCost() ? '<span class="flat">ignorado</span>' : r.completo ? money(r.custo * n) : "incompleto"}</b></div>
@@ -457,7 +527,7 @@
     if (!casas.length) { $("ah-compare-body").innerHTML = '<p class="note">Não consegui baixar os preços agora.</p>'; return; }
     lastCompare = m;
     const names = casas[0].itens.map((i) => (lang === "en" && EN && EN.itens[i.id]) || i.nome);
-    let h = `<table class="cmp"><thead><tr><th>Casa</th>${names.map((n, i) => `<th>${icon(casas[0].itens[i].id)}${esc(n)}</th>`).join("")}<th>Anúncios</th><th></th></tr></thead><tbody>`;
+    let h = `<table class="cmp"><thead><tr><th>Casa</th>${names.map((n, i) => `<th${tipAttr(casas[0].itens[i].id, n)}>${icon(casas[0].itens[i].id)}${esc(n)}</th>`).join("")}<th>Anúncios</th><th></th></tr></thead><tbody>`;
     casas.forEach((c, i) => {
       h += `<tr class="${c.id === st.casa ? "mine" : ""}"><td>${esc(m.faction)} ${i + 1} (casa ${c.id})</td>` +
         c.itens.map((it) => `<td>${money(it.preco)}</td>`).join("") +
@@ -574,7 +644,7 @@
           : a.onde === "sem" ? '<span class="flat">ninguém vendendo: você escolhe o preço</span>'
           : a.onde === "ah" && a.aVenda > 200 ? '<span class="flat">muita gente vendendo: venda um pouco abaixo</span>' : "";
         const uni = a.unico ? ' <span class="unique-tag" title="Item Único: confira antes de vender">ÚNICO</span>' : "";
-        h += `<tr class="${a.unico ? "is-unique" : ""}"><td>${icon(a.id)}<span class="q${a.qualidade}">${esc(nome)}</span>${uni}</td><td class="num">${a.qtd}</td><td><span class="where ${a.onde}">${WHERE[a.onde] || a.onde}</span></td>
+        h += `<tr class="${a.unico ? "is-unique" : ""}"><td${tipAttr(a.id, nome)}>${icon(a.id)}<span class="q${a.qualidade}">${esc(nome)}</span>${uni}</td><td class="num">${a.qtd}</td><td><span class="where ${a.onde}">${WHERE[a.onde] || a.onde}</span></td>
           <td class="num">${money(a.ganho)}</td><td class="num">${a.ahUnidade == null ? "—" : money(a.ahUnidade)}</td>
           <td class="num">${a.npcUnidade ? money(a.npcUnidade) : "—"}</td><td class="num">${a.ahUnidade == null ? "—" : a.aVenda}</td><td>${dica}</td></tr>`;
       });
@@ -666,7 +736,7 @@
       if (pt.includes(q) || en.includes(q)) hits.push(n);
       if (hits.length >= 12) break;
     }
-    box.innerHTML = hits.length ? hits.map((n, i) => `<button type="button" data-i="${i}">${icon(n.id)}${esc(vName({ id: n.id, nome: n.nome }))}</button>`).join("")
+    box.innerHTML = hits.length ? hits.map((n, i) => `<button type="button" data-i="${i}"${tipAttr(n.id, vName({ id: n.id, nome: n.nome }))}>${icon(n.id)}${esc(vName({ id: n.id, nome: n.nome }))}</button>`).join("")
       : '<p class="flat">Nenhum item com esse nome. Dica: itens que você tem na mochila também aparecem (depois do /reload no jogo).</p>';
     box.hidden = false;
     box.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => pickVigia(hits[+b.dataset.i])));
@@ -689,7 +759,7 @@
       const sit = v.agora == null ? '<span class="flat">ninguém vendendo agora</span>'
         : v.bateu ? `<span class="vigia-ok">✓ Chegou no seu preço!</span>`
         : `<span class="flat">falta ${money(Math.abs(v.agora - v.preco))}</span>`;
-      h += `<tr class="${v.bateu ? "vigia-hit" : ""}"><td>${icon(v.item)}${esc(vName(v))}</td><td>${quer}</td><td class="num">${money(v.preco, { full: true })}</td>
+      h += `<tr class="${v.bateu ? "vigia-hit" : ""}"><td${tipAttr(v.item, vName(v))}>${icon(v.item)}${esc(vName(v))}</td><td>${quer}</td><td class="num">${money(v.preco, { full: true })}</td>
         <td class="num">${v.agora == null ? "—" : money(v.agora, { full: true })}${v.agora != null ? ` <span class="flat">(${v.aVenda} à venda)</span>` : ""}</td>
         <td>${sit}</td><td class="num"><button class="link small" type="button" data-edit="${i}">Mudar</button> <button class="vigia-x" type="button" data-del="${i}" title="Tirar da lista">×</button></td></tr>`;
     });
