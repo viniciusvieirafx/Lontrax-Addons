@@ -9,7 +9,7 @@ Uso: BLIZZARD_CLIENT_ID=... BLIZZARD_CLIENT_SECRET=... python3 tools/precos.py <
 O formato é o mesmo do Snapshot do app (src/Market.cs): preço mínimo, preço de "mercado" (média dos 15%
 mais baratos), unidades e anúncios por item.
 """
-import base64, datetime, gzip, json, math, os, sys, time, urllib.error, urllib.parse, urllib.request
+import base64, datetime, gzip, json, math, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 from email.utils import parsedate_to_datetime
 
 NS = "dynamic-forever-us"
@@ -128,6 +128,11 @@ def list_characters(tok, path, prev_dir=None):
         print(f"lista de amigos: não li ({e})", flush=True)
         return {}
 
+    # Only real character names (letters, with ' - or space between them) go into the address and the public file.
+    ok = re.compile(r"[^\W\d_]+(?:['’ -][^\W\d_]+)*")
+    names = {k: v for k, v in names.items() if isinstance(v, str) and len(k) <= 60 and len(v) <= 60
+             and ok.fullmatch(k) and ok.fullmatch(v)}
+
     # Last published sheets: a character whose request fails this time keeps the old sheet instead of vanishing.
     prev = {}
     if prev_dir:
@@ -137,7 +142,7 @@ def list_characters(tok, path, prev_dir=None):
             prev = {}
 
     def one(slug):
-        p, st = get_profile(tok, f"/profile/wow/character/{urllib.parse.quote(slug)}/professions", with_status=True)
+        p, st = get_profile(tok, f"/profile/wow/character/{urllib.parse.quote(slug, safe="")}/professions", with_status=True)
         return slug, p, st, professions(p)
 
     chars, fora, falhas = {}, {}, 0

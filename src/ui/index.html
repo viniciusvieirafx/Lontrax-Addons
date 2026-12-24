@@ -2,6 +2,8 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<!-- Só roda o código que vem dentro do app e só fala com estes sites. Um site novo (imagem, fonte, dados) precisa entrar aqui. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https://banners.lontrax https://render.worldofwarcraft.com https://wow.zamimg.com https://avatars.githubusercontent.com; connect-src 'self' https://nether.wowhead.com; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lontrax — Addons da Aliança</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -381,6 +383,7 @@
   </article>
 </template>
 
+<script src="seguro.js"></script>
 <script src="app.js"></script>
 <script src="market.js"></script>
 <script src="amigos.js"></script>

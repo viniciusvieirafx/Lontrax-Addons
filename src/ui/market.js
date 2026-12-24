@@ -221,7 +221,7 @@
       const b = document.createElement("button");
       b.type = "button";
       b.className = "chip" + (chosen.has(p.id) ? " on" : "");
-      b.innerHTML = `${esc(tProfId(p.id, p.nome))}` + (levels[p.id] ? `<span class="lv" title="Seu nível">${levels[p.id].nivel}</span>` : `<span class="n">${p.receitas}</span>`);
+      b.innerHTML = `${esc(tProfId(p.id, p.nome))}` + (levels[p.id] ? `<span class="lv" title="Seu nível">${levels[p.id].nivel}</span>` : `<span class="n">${esc(p.receitas)}</span>`);
       b.addEventListener("click", () => {
         const s = new Set(st.escolhidas || []);
         s.has(p.id) ? s.delete(p.id) : s.add(p.id);
@@ -529,10 +529,10 @@
     const names = casas[0].itens.map((i) => (lang === "en" && EN && EN.itens[i.id]) || i.nome);
     let h = `<table class="cmp"><thead><tr><th>Casa</th>${names.map((n, i) => `<th${tipAttr(casas[0].itens[i].id, n)}>${icon(casas[0].itens[i].id)}${esc(n)}</th>`).join("")}<th>Anúncios</th><th></th></tr></thead><tbody>`;
     casas.forEach((c, i) => {
-      h += `<tr class="${c.id === st.casa ? "mine" : ""}"><td>${esc(m.faction)} ${i + 1} (casa ${c.id})</td>` +
+      h += `<tr class="${c.id === st.casa ? "mine" : ""}"><td>${esc(m.faction)} ${i + 1} (casa ${esc(c.id)})</td>` +
         c.itens.map((it) => `<td>${money(it.preco)}</td>`).join("") +
         `<td>${c.anuncios.toLocaleString("pt-BR")}</td>` +
-        `<td><button class="btn ${c.id === st.casa ? "ghost" : "gold"} sm" data-id="${c.id}" type="button">${c.id === st.casa ? "É a minha" : "Usar esta"}</button></td></tr>`;
+        `<td><button class="btn ${c.id === st.casa ? "ghost" : "gold"} sm" data-id="${esc(c.id)}" type="button">${c.id === st.casa ? "É a minha" : "Usar esta"}</button></td></tr>`;
     });
     h += `</tbody></table><p class="note">Os preços mudam o tempo todo; compare o mais barato de cada item. Itens vazios: ninguém vendendo naquela casa.</p>`;
     $("ah-compare-body").innerHTML = h;
@@ -558,7 +558,7 @@
   // ---------- my bags: what is worth selling ----------
   let bags = null, bagsChar = 0, bagsTab = "bolsas", bagsOpen = false;
   let bagsSort = "ganho", bagsDir = -1, bagsShow = "todos";   // sorting and "show only" filter in the backpack window
-  const WHERE = { ah: "Vender na AH", npc: "Vender no NPC", sem: "Ninguém vende na AH", nada: "Sem valor" };
+  const WHERE = { __proto__: null, ah: "Vender na AH", npc: "Vender no NPC", sem: "Ninguém vende na AH", nada: "Sem valor" };
 
   function openBags() {
     bagsOpen = true;
@@ -644,7 +644,7 @@
           : a.onde === "sem" ? '<span class="flat">ninguém vendendo: você escolhe o preço</span>'
           : a.onde === "ah" && a.aVenda > 200 ? '<span class="flat">muita gente vendendo: venda um pouco abaixo</span>' : "";
         const uni = a.unico ? ' <span class="unique-tag" title="Item Único: confira antes de vender">ÚNICO</span>' : "";
-        h += `<tr class="${a.unico ? "is-unique" : ""}"><td${tipAttr(a.id, nome)}>${icon(a.id)}<span class="q${a.qualidade}">${esc(nome)}</span>${uni}</td><td class="num">${a.qtd}</td><td><span class="where ${a.onde}">${WHERE[a.onde] || a.onde}</span></td>
+        h += `<tr class="${a.unico ? "is-unique" : ""}"><td${tipAttr(a.id, nome)}>${icon(a.id)}<span class="q${a.qualidade}">${esc(nome)}</span>${uni}</td><td class="num">${a.qtd}</td><td><span class="where ${esc(a.onde)}">${esc(WHERE[a.onde] || a.onde)}</span></td>
           <td class="num">${money(a.ganho)}</td><td class="num">${a.ahUnidade == null ? "—" : money(a.ahUnidade)}</td>
           <td class="num">${a.npcUnidade ? money(a.npcUnidade) : "—"}</td><td class="num">${a.ahUnidade == null ? "—" : a.aVenda}</td><td>${dica}</td></tr>`;
       });
@@ -844,7 +844,7 @@
 
   const PROG_TEXT = { receitas: "Baixando receitas (só na primeira vez)…", precos: "Baixando preços…", comparar: "Comparando casas…" };
   host && host.addEventListener("message", (ev) => {
-    const m = ev.data;
+    const m = window.lontraxLimpa(ev.data);
     switch (m.type) {
       case "ahState": st = m; $("ah-save-keys").disabled = false; renderState(); if (!rows.length) renderRows(); break;
       case "ahRows": setRows(m.rows); renderRows(); renderDetail(); break;

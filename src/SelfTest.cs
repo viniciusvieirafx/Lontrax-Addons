@@ -23,6 +23,8 @@ static class SelfTest
             if (rel == null) return 1;
             var file = Path.Combine(Path.GetDirectoryName(target)!, "download.exe");
             await gh.DownloadAsset(Config.CatalogRepo, rel.AssetId, file, null);
+            Guard.CheckAppDownload(file, rel.Size, rel.Digest);
+            W("fingerprint matches GitHub");
             W("downloaded: " + new FileInfo(file).Length + " bytes, version " + SelfInstall.FileVersion(file));
             SelfInstall.ApplyUpdate(file, false, target, start: false);
             var after = SelfInstall.FileVersion(target);

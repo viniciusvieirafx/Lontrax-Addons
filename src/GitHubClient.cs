@@ -116,14 +116,29 @@ sealed class GitHubClient
     {
         using var res = await Send(Api($"/repos/{repo}/contents/{Uri.EscapeDataString(path)}?ref={Uri.EscapeDataString(gitRef)}",
             "application/vnd.github.raw+json"));
-        return await res.Content.ReadAsStringAsync();
+        return System.Text.Encoding.UTF8.GetString(await ReadLimited(res, 60_000_000)).TrimStart('\uFEFF');
     }
 
     public async Task<byte[]> GetRawBytes(string repo, string path, string gitRef)
     {
         using var res = await Send(Api($"/repos/{repo}/contents/{Uri.EscapeDataString(path)}?ref={Uri.EscapeDataString(gitRef)}",
             "application/vnd.github.raw+json"));
-        return await res.Content.ReadAsByteArrayAsync();
+        return await ReadLimited(res, 60_000_000);
+    }
+
+    /// <summary>Reads a file from GitHub but gives up when it is absurdly big (it would eat the PC's memory).</summary>
+    static async Task<byte[]> ReadLimited(HttpResponseMessage res, int max)
+    {
+        await using var src = await res.Content.ReadAsStreamAsync();
+        using var all = new MemoryStream();
+        var buf = new byte[81920];
+        int n;
+        while ((n = await src.ReadAsync(buf)) > 0)
+        {
+            if (all.Length + n > max) throw new GitHubException("O arquivo é grande demais. Por segurança, não abri.");
+            all.Write(buf, 0, n);
+        }
+        return all.ToArray();
     }
 
     public sealed record CommitInfo(string Sha, string Message, DateTimeOffset Date);
@@ -161,7 +176,7 @@ sealed class GitHubClient
         return new CommitInfo((string)j["sha"]!, ((string?)j["commit"]?["message"] ?? "").Split('\n')[0], date);
     }
 
-    public sealed record ReleaseInfo(Version Version, string Tag, long AssetId, string AssetName);
+    public sealed record ReleaseInfo(Version Version, string Tag, long AssetId, string AssetName, long Size, string? Digest);
 
     /// <summary>Latest release of the app (its .exe is attached as an asset).</summary>
     public async Task<ReleaseInfo?> GetLatestAppRelease(string repo)
@@ -174,18 +189,19 @@ sealed class GitHubClient
         {
             var name = (string?)a?["name"] ?? "";
             if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
-                return new ReleaseInfo(new Version(v.Major, v.Minor, Math.Max(v.Build, 0)), tag, (long)a!["id"]!, name);
+                return new ReleaseInfo(new Version(v.Major, v.Minor, Math.Max(v.Build, 0)), tag, (long)a!["id"]!, name,
+                    (long?)a["size"] ?? 0, (string?)a["digest"]);
         }
         return null;
     }
 
     public Task DownloadAsset(string repo, long assetId, string destFile, IProgress<double>? progress) =>
-        DownloadTo(Api($"/repos/{repo}/releases/assets/{assetId}", "application/octet-stream"), destFile, progress);
+        DownloadTo(Api($"/repos/{repo}/releases/assets/{assetId}", "application/octet-stream"), destFile, progress, Guard.MaxAppBytes);
 
     public Task DownloadZip(string repo, string sha, string destFile, IProgress<double>? progress) =>
-        DownloadTo(Api($"/repos/{repo}/zipball/{sha}"), destFile, progress);
+        DownloadTo(Api($"/repos/{repo}/zipball/{sha}"), destFile, progress, Guard.MaxZipBytes);
 
-    async Task DownloadTo(HttpRequestMessage req, string destFile, IProgress<double>? progress)
+    async Task DownloadTo(HttpRequestMessage req, string destFile, IProgress<double>? progress, long max)
     {
         using var res = await Send(req);
         var total = res.Content.Headers.ContentLength;
@@ -198,6 +214,7 @@ sealed class GitHubClient
         {
             await dst.WriteAsync(buf.AsMemory(0, n));
             done += n;
+            if (done > max) throw new GitHubException("O arquivo é grande demais. Por segurança, parei de baixar.");
             if (total > 0) progress?.Report((double)done / total.Value);
         }
     }

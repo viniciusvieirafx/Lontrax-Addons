@@ -14,16 +14,16 @@
     } catch (e) {}
     return null;
   };
-  const CLASS_COLOR = {
+  const CLASS_COLOR = { __proto__: null,
     WARRIOR: "#c69b6d", PALADIN: "#f48cba", HUNTER: "#aad372", ROGUE: "#fff468", PRIEST: "#ffffff",
     DEATHKNIGHT: "#c41e3a", SHAMAN: "#0070dd", MAGE: "#3fc7eb", WARLOCK: "#8788ee", MONK: "#00ff98",
     DRUID: "#ff7c0a", DEMONHUNTER: "#a330c9", EVOKER: "#33937f",
   };
-  const RARITY = {
+  const RARITY = { __proto__: null,
     comum: { n: 0, nome: "Comum" }, incomum: { n: 1, nome: "Incomum" }, rara: { n: 2, nome: "Rara" },
     epica: { n: 3, nome: "Épica" }, lendaria: { n: 4, nome: "Lendária" },
   };
-  const TIPO = { kill: { ic: "⚔", txt: "matou" }, morte: { ic: "☠", txt: "foi morto por" } };
+  const TIPO = { __proto__: null, kill: { ic: "⚔", txt: "matou" }, morte: { ic: "☠", txt: "foi morto por" } };
   const MULTI = { 2: "Double kill", 3: "Triple kill", 4: "Quadra kill", 5: "Penta kill" };
   const multiName = (n) => MULTI[Math.min(n, 5)] || "";
 
@@ -210,7 +210,7 @@
   if (!$("tab-kills").hidden) onTab("kills");
 
   host && host.addEventListener("message", (ev) => {
-    const m = ev.data;
+    const m = window.lontraxLimpa(ev.data);
     if (!m || m.type !== "kills") return;
     data = semAssist(m);
     render();

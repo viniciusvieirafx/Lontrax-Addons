@@ -14,27 +14,27 @@
     } catch (e) {}
     return null;
   };
-  const CLASS_COLOR = {
+  const CLASS_COLOR = { __proto__: null,
     WARRIOR: "#c69b6d", PALADIN: "#f48cba", HUNTER: "#aad372", ROGUE: "#fff468", PRIEST: "#ffffff",
     DEATHKNIGHT: "#c41e3a", SHAMAN: "#0070dd", MAGE: "#3fc7eb", WARLOCK: "#8788ee", MONK: "#00ff98",
     DRUID: "#ff7c0a", DEMONHUNTER: "#a330c9", EVOKER: "#33937f",
   };
-  const CLASS_PT = {
+  const CLASS_PT = { __proto__: null,
     WARRIOR: "Guerreiro", PALADIN: "Paladino", HUNTER: "Caçador", ROGUE: "Ladino", PRIEST: "Sacerdote",
     DEATHKNIGHT: "Cavaleiro da Morte", SHAMAN: "Xamã", MAGE: "Mago", WARLOCK: "Bruxo", MONK: "Monge",
     DRUID: "Druida", DEMONHUNTER: "Caçador de Demônios", EVOKER: "Conjurante",
   };
   // ids de profissão do contrato → nome em pt-BR e um símbolo
-  const PROF = {
+  const PROF = { __proto__: null,
     171: ["Alquimia", "⚗"], 164: ["Ferraria", "⚒"], 333: ["Encantamento", "✦"], 202: ["Engenharia", "⚙"],
     165: ["Couraria", "◈"], 197: ["Alfaiataria", "✂"], 182: ["Herborismo", "❀"], 186: ["Mineração", "⛏"],
     393: ["Esfolamento", "✕"], 185: ["Culinária", "♨"], 129: ["Primeiros Socorros", "✚"],
     773: ["Escrivania", "✎"], 755: ["Joalheria", "◆"], 794: ["Arqueologia", "⌛"],
   };
-  const GRAU = { 1: "Aprendiz", 2: "Oficial", 3: "Perito", 4: "Artesão", 5: "Mestre", 6: "Grão-mestre" };
-  const COMO = { livro: "ler o livro", missao: "fazer a missão", outro: "ver no guia do jogo" };
+  const GRAU = { __proto__: null, 1: "Aprendiz", 2: "Oficial", 3: "Perito", 4: "Artesão", 5: "Mestre", 6: "Grão-mestre" };
+  const COMO = { __proto__: null, livro: "ler o livro", missao: "fazer a missão", outro: "ver no guia do jogo" };
   // nomes das zonas clássicas (uiMapID); o nome que o addon aprendeu no jogo vem primeiro
-  const ZONA = {
+  const ZONA = { __proto__: null,
     1411: "Durotar", 1412: "Mulgore", 1413: "Sertões", 1416: "Montanhas de Alterac", 1417: "Planalto Arathi",
     1418: "Ermos", 1419: "Barreira do Inferno", 1420: "Clareiras de Tirisfal", 1421: "Floresta de Pinhaprata",
     1422: "Terras Pestilentas Ocidentais", 1423: "Terras Pestilentas Orientais", 1424: "Contraforte de Eira dos Montes",
@@ -183,7 +183,7 @@
   if (!$("tab-profs").hidden) onTab("profs");
 
   host && host.addEventListener("message", (ev) => {
-    const m = ev.data;
+    const m = window.lontraxLimpa(ev.data);
     if (!m || m.type !== "profs") return;
     data = m;
     render();

@@ -15,7 +15,7 @@
   };
 
   // Cores de classe (as mesmas do jogo, só o tom)
-  const CLASS_COLOR = {
+  const CLASS_COLOR = { __proto__: null,
     WARRIOR: "#c69b6d", PALADIN: "#f48cba", HUNTER: "#aad372", ROGUE: "#fff468", PRIEST: "#ffffff",
     DEATHKNIGHT: "#c41e3a", SHAMAN: "#0070dd", MAGE: "#3fc7eb", WARLOCK: "#8788ee", MONK: "#00ff98",
     DRUID: "#ff7c0a", DEMONHUNTER: "#a330c9", EVOKER: "#33937f",
@@ -43,7 +43,7 @@
   };
   const ROLE = { tank: "Tanque", healer: "Curador", dps: "Dano" };
   // o que cada classe pode fazer (classe desconhecida: tudo)
-  const CAN = {
+  const CAN = { __proto__: null,
     WARRIOR: ["tank", "dps"], PALADIN: ["tank", "healer", "dps"], DRUID: ["tank", "healer", "dps"],
     PRIEST: ["healer", "dps"], SHAMAN: ["healer", "dps"], MONK: ["tank", "healer", "dps"],
     DEATHKNIGHT: ["tank", "dps"], DEMONHUNTER: ["tank", "dps"], EVOKER: ["healer", "dps"],
@@ -264,7 +264,7 @@
   if (!$("tab-amigos").hidden) onTab("amigos");
 
   host && host.addEventListener("message", (ev) => {
-    const m = ev.data;
+    const m = window.lontraxLimpa(ev.data);
     if (!m || m.type !== "amigos") return;
     data = m;
     render();

@@ -32,7 +32,8 @@ static class FriendsList
     {
         if (gaveUp) return;
         var names = friends
-            .Where(f => !string.IsNullOrEmpty(f.slug) && !string.IsNullOrEmpty(f.sobrenome))
+            // This file is public: only real character names leave the PC (no notes, no Battle.net, no odd text).
+            .Where(f => Guard.IsCharacterName(f.slug) && Guard.IsCharacterName(f.nome) && Guard.IsCharacterName(f.sobrenome))
             .GroupBy(f => f.slug).Select(g => g.First())
             .OrderBy(f => f.slug, StringComparer.Ordinal)
             .ToDictionary(f => f.slug, f => $"{f.nome} {f.sobrenome}".Trim());

@@ -105,6 +105,5 @@ static class GamePrices
         return true;
     }
 
-    static string LuaEscape(string s) =>
-        s.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\n", " ").Replace("\r", " ");
+    static string LuaEscape(string s) => Guard.LuaText(s);
 }

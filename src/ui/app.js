@@ -265,7 +265,7 @@
 
   host &&
     host.addEventListener("message", (ev) => {
-      const m = ev.data;
+      const m = window.lontraxLimpa(ev.data);
       switch (m.type) {
         case "state":
           state = m;

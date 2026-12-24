@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Text.Json;
 
 namespace LontraxAddons;
@@ -71,6 +70,7 @@ static class Installer
     public static async Task Install(GitHubClient gh, string addonsPath, CatalogEntry e, GitHubClient.CommitInfo commit,
         IProgress<double>? progress)
     {
+        if (Guard.EntryProblem(e) is string bad) throw new GitHubException("Não instalei: " + bad + ".");
         var work = Path.Combine(Config.DataDir, "tmp", e.Id + "-" + DateTime.Now.Ticks);
         Directory.CreateDirectory(work);
         try
@@ -78,22 +78,21 @@ static class Installer
             var zip = Path.Combine(work, "addon.zip");
             await gh.DownloadZip(e.Repo, commit.Sha, zip, new SyncProgress(p => progress?.Report(p * 0.8)));
             var unzip = Path.Combine(work, "x");
-            ZipFile.ExtractToDirectory(zip, unzip);
+            var skipped = Guard.Unzip(zip, unzip);
+            if (skipped > 0) MainForm.LogError("install", new Exception($"{e.Id}: {skipped} arquivo(s) que não são de addon ficaram de fora"));
             var top = Directory.GetDirectories(unzip).Single(); // GitHub zips have one "owner-repo-sha" folder
             progress?.Report(0.85);
 
             var maps = e.Folders();
             foreach (var m in maps)
             {
-                var src = string.IsNullOrEmpty(m.Origem) ? top : Path.Combine(top, m.Origem.Replace('/', Path.DirectorySeparatorChar));
+                var src = Guard.SourceFolder(top, m.Origem);
                 if (!Directory.Exists(src)) throw new GitHubException($"A pasta \"{m.Origem}\" não existe no repositório {e.Repo}.");
-                if (string.IsNullOrWhiteSpace(m.Destino) || m.Destino.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
-                    throw new GitHubException($"Nome de pasta inválido no catálogo: \"{m.Destino}\".");
             }
 
             foreach (var m in maps)
             {
-                var src = string.IsNullOrEmpty(m.Origem) ? top : Path.Combine(top, m.Origem.Replace('/', Path.DirectorySeparatorChar));
+                var src = Guard.SourceFolder(top, m.Origem);
                 var dest = Path.Combine(addonsPath, m.Destino);
                 if (Directory.Exists(dest)) Backup(dest, m.Destino);
                 CopyDir(src, dest);
@@ -112,6 +111,7 @@ static class Installer
 
     public static void Uninstall(string addonsPath, CatalogEntry e)
     {
+        if (Guard.EntryProblem(e) != null) return;
         foreach (var m in e.Folders())
         {
             var dest = Path.Combine(addonsPath, m.Destino);

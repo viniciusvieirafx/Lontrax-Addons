@@ -367,9 +367,14 @@ static class Lua
         return p.Value() as Dictionary<object, object?>;
     }
 
+    /// <summary>Broken or hostile files must never freeze or crash the app: every step moves forward, tables only go
+    /// <see cref="MaxDepth"/> levels deep and numbers are always real numbers (JSON has no infinity).</summary>
+    const int MaxDepth = 40;
+
     sealed class Parser(string s, int pos)
     {
         int i = pos;
+        int depth;
 
         void Ws()
         {
@@ -393,7 +398,16 @@ static class Lua
             if (s.AsSpan(i).StartsWith("nil")) { i += 3; return null; }
             var start = i;
             while (i < s.Length && "+-0123456789.eExX".IndexOf(s[i]) >= 0) i++;
-            return double.TryParse(s[start..i], NumberStyles.Float, CultureInfo.InvariantCulture, out var d) ? d : null;
+            var end = i;
+            if (i < s.Length && !char.IsWhiteSpace(s[i]) && ",;}]=".IndexOf(s[i]) < 0 || i == start) { Skip(); return null; }
+            return double.TryParse(s.AsSpan(start, end - start), NumberStyles.Float, CultureInfo.InvariantCulture, out var d) && double.IsFinite(d) ? d : null;
+        }
+
+        // Something this reader doesn't know: jump to the next item.
+        void Skip()
+        {
+            if (i < s.Length && ",;}".IndexOf(s[i]) >= 0) return; // the table deals with these
+            do i++; while (i < s.Length && ",;}]\n".IndexOf(s[i]) < 0);
         }
 
         string Str()
@@ -406,10 +420,10 @@ static class Lua
                 {
                     i++;
                     var e = s[i];
-                    if (char.IsDigit(e))
+                    if (char.IsAsciiDigit(e))
                     {
                         var st = i;
-                        while (i < s.Length && i - st < 3 && char.IsDigit(s[i])) i++;
+                        while (i < s.Length && i - st < 3 && char.IsAsciiDigit(s[i])) i++;
                         sb.Append((char)int.Parse(s[st..i], CultureInfo.InvariantCulture));
                         continue;
                     }
@@ -426,6 +440,7 @@ static class Lua
         Dictionary<object, object?> Table()
         {
             i++;
+            if (++depth > MaxDepth) throw new FormatException("tabelas demais uma dentro da outra");
             var t = new Dictionary<object, object?>();
             var n = 1;
             while (true)
@@ -448,6 +463,7 @@ static class Lua
                 key ??= (double)n++;
                 if (key != null) t[key] = v;
             }
+            depth--;
             return t;
         }
     }

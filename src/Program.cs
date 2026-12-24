@@ -19,6 +19,8 @@ static class Program
             return SelfTest.RunGamePrices(args[1], args[2], int.Parse(args[3]));
         if (args.Length >= 3 && args[0] == "--selftest-kills")
             return SelfTest.RunKills(args[1], args[2]);
+        if (args.Length >= 2 && args[0] == "--selftest-guard")
+            return SelfTestGuard.Run(args[1], args.Length > 2 ? args[2] : null);
         if (args.Length >= 2 && args[0] == "--selftest-update")
             return SelfTest.RunUpdate(args[1]).GetAwaiter().GetResult();
 
@@ -26,9 +28,11 @@ static class Program
         if (SelfInstall.EnsureInstalled(args)) return 0;
 
         // Talk to an already running copy: "show your window" or "quit, a new version is taking over".
-        using var showEvt = new EventWaitHandle(false, EventResetMode.AutoReset, "LontraxAddons.Show");
-        using var quitEvt = new EventWaitHandle(false, EventResetMode.AutoReset, "LontraxAddons.Quit");
-        using var mutex = new Mutex(false, "LontraxAddons.SingleInstance");
+        // (Tests with their own LONTRAX_DATA folder get their own names, so they run beside the real app.)
+        var teste = Environment.GetEnvironmentVariable("LONTRAX_DATA") == null ? "" : ".Teste";
+        using var showEvt = new EventWaitHandle(false, EventResetMode.AutoReset, "LontraxAddons.Show" + teste);
+        using var quitEvt = new EventWaitHandle(false, EventResetMode.AutoReset, "LontraxAddons.Quit" + teste);
+        using var mutex = new Mutex(false, "LontraxAddons.SingleInstance" + teste);
         var takingOver = args.Contains("--updated") || args.Contains("--installed");
         if (!Acquire(mutex, 0))
         {
