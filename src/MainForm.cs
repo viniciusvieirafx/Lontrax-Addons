@@ -1095,7 +1095,7 @@ sealed class MainForm : Form
     void SendMarketRows()
     {
         if (settings.AhHouse is not int h || market.Book == null) return;
-        Post(new { type = "ahRows", rows = market.Compute(h, settings.AhProfessions) });
+        Post(new { type = "ahRows", rows = market.Compute(h, settings.AhProfessions), itens = market.SearchItems(h, BagNames()) });
     }
 
     async Task MarketInit()
@@ -1181,14 +1181,16 @@ sealed class MainForm : Form
     }
 
     /// <summary>Names of the items in the bags noted by the in-game addon (so any of your own items can be watched).</summary>
-    IEnumerable<object> BagItemNames()
+    IEnumerable<object> BagItemNames() => BagNames().Select(x => (object)new { x.id, x.nome });
+
+    IEnumerable<(int id, string nome)> BagNames()
     {
         try
         {
             return Bags.Read(settings.AddOnsPath).SelectMany(c => c.bolsas.Concat(c.banco))
-                .Where(i => !i.vinc && i.nome.Length > 0).GroupBy(i => i.id).Select(g => (object)new { id = g.Key, nome = g.First().nome }).ToList();
+                .Where(i => !i.vinc && i.nome.Length > 0).GroupBy(i => i.id).Select(g => (g.Key, g.First().nome)).ToList();
         }
-        catch { return Array.Empty<object>(); }
+        catch { return Array.Empty<(int, string)>(); }
     }
 
     /// <summary>Windows warning when a wish-list item reaches the price; once until the price moves away again.</summary>

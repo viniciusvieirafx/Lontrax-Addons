@@ -10,6 +10,7 @@ window.lontraxLimpa = (() => {
   const texto = (s) => s.slice(0, 200000).replace(RUIM, "");
   function limpa(v, nome, fundo) {
     if (typeof v === "string") {
+      if (nome === "json") return v; // a lista de nomes em inglês do próprio app: é grande, não pode ser cortada
       if (!NUM.has(nome)) return texto(v);
       const n = Number(v);
       return v.trim() && Number.isFinite(n) ? n : null;

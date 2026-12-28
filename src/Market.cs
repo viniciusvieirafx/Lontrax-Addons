@@ -719,6 +719,38 @@ sealed class Market
         return names.Select(kv => (object)new { id = kv.Key, nome = kv.Value }).ToList();
     }
 
+    /// <summary>Everything the search can find by name, with its price in the house: materials, crafted items and what is in
+    /// the person's bags. The table only has crafts, so without this a raw material (Runecloth) would never show up.</summary>
+    public List<object> SearchItems(int house, IEnumerable<(int id, string nome)> extra)
+    {
+        var names = new Dictionary<int, string>();
+        var uses = new Dictionary<int, Dictionary<string, int>>(); // material → profession → how many recipes use it
+        if (Book == null || GetSnapshot(house) is not { } snap) return new();
+        foreach (var p in Book.Professions)
+            foreach (var r in p.Recipes)
+            {
+                if (r.Item > 0 && r.ItemName.Length > 0) names.TryAdd(r.Item, r.ItemName);
+                foreach (var g in r.Reagents.DistinctBy(g => g.Id))
+                {
+                    if (g.Name.Length > 0) names.TryAdd(g.Id, g.Name);
+                    if (!uses.TryGetValue(g.Id, out var u)) uses[g.Id] = u = new();
+                    u[p.Name] = u.GetValueOrDefault(p.Name) + 1;
+                }
+            }
+        foreach (var (id, nome) in extra) names.TryAdd(id, nome);
+        return names.Select(kv =>
+        {
+            snap.Prices.TryGetValue(kv.Key, out var p);
+            Book.Vendor.TryGetValue(kv.Key, out var npc);
+            return (object)new
+            {
+                id = kv.Key, nome = kv.Value, preco = p?.Min, media = p == null ? null : AveragePrice(house, kv.Key),
+                aVenda = p?.Qty ?? 0, anuncios = p?.Listings ?? 0, npc = npc > 0 ? npc : (long?)null,
+                usos = uses.TryGetValue(kv.Key, out var u) ? u.OrderByDescending(x => x.Value).Select(x => new { prof = x.Key, n = x.Value }).ToList() : null,
+            };
+        }).ToList();
+    }
+
     // ---------- profit ----------
     public sealed record ReagentRow(int id, string nome, int qtd, long? preco, string fonte, int aVenda, long? media);
     public sealed record Row(int receita, string nome, string profissao, string categoria, int item, double qtdFeita,

@@ -114,6 +114,7 @@ static class SelfTest
             File.WriteAllText(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(logPath))!, "ah-rows.json"), JsonSerializer.Serialize(new
             {
                 rows,
+                itens = m.SearchItems(house, Array.Empty<(int, string)>()),
                 profissoes = m.Book.Professions.Select(p => new { id = p.Id, nome = p.Name, receitas = p.Recipes.Count }),
                 personagem = ch == null ? null : new
                 {

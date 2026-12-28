@@ -114,6 +114,8 @@
     const cut = 1 - (st.taxa || 0.05);
     rows = rawRows.map((r) => ({ ...r, custo: 0, completo: true, margem: null, lucro: r.venda == null ? null : Math.round(r.venda * cut) }));
   }
+  let itens = [];       // every item the search knows, with its price: [{id, nome, preco, media, aVenda, anuncios, npc, usos}]
+  let soltar = false;   // "Mostrar todas": this search ignores the filters
   const setRows = (list) => { rawRows = list || []; deriveRows(); };
   let sortKey = "lucro", sortDir = -1;
   let selected = null;  // recipe id shown on the right
@@ -244,20 +246,24 @@
     return (r.vendaMercado - r.ontem) / r.ontem;
   }
 
-  function visibleRows() {
-    const q = $("ah-search").value.trim().toLowerCase();
+  const semAcento = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const query = () => semAcento($("ah-search").value.trim());
+  const bate = (q, pt, en) => semAcento(pt).includes(q) || (!!en && semAcento(en).includes(q));
+
+  function visibleRows(livre) {
+    const q = query();
+    livre = livre || (soltar && q);
     const onlyComplete = $("ah-only-complete").checked;
     const onlyProfit = $("ah-only-profit").checked;
     const minQty = +$("ah-min-qty").value;
     const onlyKnown = known && $("ah-only-known").checked;
     const list = rows.filter((r) => {
-      if (onlyKnown && !known.has(r.receita)) return false;
+      if (!livre && onlyKnown && !known.has(r.receita)) return false;
       if (r.venda == null) return false; // nobody sells it: no price to compare
-      if (onlyComplete && !r.completo) return false;
-      if (onlyProfit && !(r.lucro > 0)) return false;
-      if (r.aVenda < minQty) return false;
-      if (q && !([r.nome, nameEn(r)].some((x) => x && x.toLowerCase().includes(q)) ||
-        r.materiais.some((m) => [m.nome, EN && EN.itens[m.id]].some((x) => x && x.toLowerCase().includes(q))))) return false;
+      if (!livre && onlyComplete && !r.completo) return false;
+      if (!livre && onlyProfit && !(r.lucro > 0)) return false;
+      if (!livre && r.aVenda < minQty) return false;
+      if (q && !(bate(q, r.nome, nameEn(r)) || r.materiais.some((m) => bate(q, m.nome, EN && EN.itens[m.id])))) return false;
       return true;
     });
     const val = (r) => (sortKey === "tendencia" ? trend(r) : sortKey === "nome" ? tName(r) : sortKey === "profissao" ? tProf(r.profissao) : r[sortKey]);
@@ -309,9 +315,55 @@
     box.hidden = false;
   }
 
+  // ---------- searched item ----------
+  // The table only lists what can be crafted. A material or drop found by name gets its own line here, with its price.
+  let maisAchados = false; // "Ver mais"
+  function renderAchado(list) {
+    const box = $("ah-achado"), q = query();
+    box.hidden = true;
+    if (q.length < 2 || !itens.length) return;
+    const naTabela = new Set(list.map((r) => r.item));
+    const nota = (i) => {
+      const nomes = [semAcento(i.nome), semAcento(EN && EN.itens[i.id])];
+      return nomes.includes(q) ? 0 : nomes.some((x) => x.startsWith(q)) ? 1 : 2;
+    };
+    const hits = itens.filter((i) => !naTabela.has(i.id) && bate(q, i.nome, EN && EN.itens[i.id])).map((i) => [nota(i), i])
+      .sort((a, b) => a[0] - b[0] || (b[1].preco != null) - (a[1].preco != null) || b[1].aVenda - a[1].aVenda).map((x) => x[1]);
+    const escondidas = soltar ? 0 : visibleRows(true).length - list.length;
+    if (!hits.length && !escondidas) return;
+    const n = maisAchados ? 12 : hits.length && nota(hits[0]) === 0 ? 1 : 2; // exact name: only that item
+    let h = hits.slice(0, n).map((i, k) => {
+      const nome = tMat(i), v = versusAvg(i.preco, i.media), t = [];
+      if (i.preco != null) t.push(`<b>${esc((i.aVenda || 0).toLocaleString("pt-BR"))}</b> à venda`);
+      if (v) t.push(v.cls === "normal" ? "preço normal" : `<span class="${v.cls === "caro" ? "neg" : "pos"}">${v.p}% ${v.lado} da média</span>`);
+      if (i.npc) t.push(`NPC vende por ${money(i.npc, { full: true })}`);
+      const usos = (i.usos || []).map((u) => `${esc(tProf(u.prof))} (${esc(u.n)})`).join(", ");
+      return `<div class="ac-item"><span class="tip-on"${tipAttr(i.id, nome)}>${icon(i.id)}</span>
+        <div class="ac-txt"><div class="ac-nome tip-on"${tipAttr(i.id, nome)}>${esc(nome)}</div>
+          <div class="ac-info">${t.join(" · ")}${usos ? `${t.length ? "<br>" : ""}Usado em: ${usos}` : ""}</div></div>
+        <div class="ac-preco">${i.preco != null ? `<small>mais barato</small>${money(i.preco, { full: true })}` : '<span class="flat">ninguém vende agora</span>'}</div>
+        <button type="button" class="btn ghost sm" data-k="${k}" title="Avisar quando chegar no preço que eu quero">⭐ Vigiar</button></div>`;
+    }).join("");
+    const mais = hits.length - n, notas = [];
+    if (mais > 0) notas.push(`mais ${mais} ${mais === 1 ? "item" : "itens"} com esse nome${maisAchados ? "" : ' <button type="button" class="ac-link ac-ver">Ver mais</button>'}`);
+    if (escondidas > 0) notas.push(`os filtros escondem ${escondidas} ${escondidas === 1 ? "receita" : "receitas"} <button type="button" class="ac-link ac-todas">Mostrar todas</button>`);
+    if (notas.length) h += `<p class="ac-mais">${notas.join(" · ")}</p>`;
+    box.innerHTML = h;
+    box.querySelectorAll("[data-k]").forEach((b) => b.addEventListener("click", () => {
+      const i = hits[+b.dataset.k];
+      openVigia({ id: i.id, nome: i.nome, tipo: "comprar", preco: i.preco || 0 });
+    }));
+    const ver = box.querySelector(".ac-ver");
+    if (ver) ver.addEventListener("click", () => { maisAchados = true; renderRows(); });
+    const todas = box.querySelector(".ac-todas");
+    if (todas) todas.addEventListener("click", () => { soltar = true; renderRows(); });
+    box.hidden = false;
+  }
+
   function renderRows() {
     const list = visibleRows();
-    const best = pickBest(list);
+    renderAchado(list);
+    const best = soltar ? null : pickBest(list); // without the filters it could pick a craft the character can't do
     renderBest(best);
     const body = $("ah-rows");
     body.innerHTML = "";
@@ -674,6 +726,8 @@
   function currentPrice(id) {
     const w = vigia.lista.find((v) => v.item === id && v.agora != null);
     if (w) return w.agora;
+    const it = itens.find((x) => x.id === id);
+    if (it) return it.preco;
     for (const r of rawRows) {
       if (r.item === id && r.vendaAgora != null) return r.vendaAgora;
       const m = (r.materiais || []).find((x) => x.id === id && x.fonte === "ah" && x.preco);
@@ -825,6 +879,7 @@
   $("ah-refresh").addEventListener("click", () => send("ahRefresh"));
   ["ah-search", "ah-only-complete", "ah-only-profit", "ah-min-qty"].forEach((id) =>
     $(id).addEventListener(id === "ah-search" ? "input" : "change", () => {
+      soltar = maisAchados = false;
       if (id !== "ah-search") LS("lontrax." + id, $(id).type === "checkbox" ? $(id).checked : $(id).value);
       renderRows();
     }));
@@ -847,7 +902,7 @@
     const m = window.lontraxLimpa(ev.data);
     switch (m.type) {
       case "ahState": st = m; $("ah-save-keys").disabled = false; renderState(); if (!rows.length) renderRows(); break;
-      case "ahRows": setRows(m.rows); renderRows(); renderDetail(); break;
+      case "ahRows": itens = m.itens || []; setRows(m.rows); renderRows(); renderDetail(); break;
       case "ahBags": bags = m; if (bagsOpen) renderBags(); break;
       case "ahVigia":
         vigia = { lista: m.lista || [], max: m.max || 10, atualizado: m.atualizado };
@@ -939,7 +994,7 @@
     // Developer preview: market.js?real → loads ah-rows.json made by --selftest-market.
     fetch("ah-rows.json").then((r) => (r.ok ? r.json() : null)).then((d) => {
       if (!d) return;
-      setRows(d.rows); st.profissoes = d.profissoes; st.escolhidas = [165];
+      itens = d.itens || []; setRows(d.rows); st.profissoes = d.profissoes; st.escolhidas = [165];
       if (d.personagem) st.personagem = d.personagem;
       fetch("nomes-en.json").then((r) => (r.ok ? r.json() : null)).then((n) => { if (n) { EN = n; renderState(); renderRows(); renderDetail(); } }).catch(() => {});
       selected = null; renderState(); renderRows(); renderDetail();
