@@ -119,6 +119,12 @@
   const setRows = (list) => { rawRows = list || []; deriveRows(); };
   let sortKey = "lucro", sortDir = -1;
   let selected = null;  // recipe id shown on the right
+  let matSel = null;    // or a material (item id): same panel, with its price, chart and the recipes that use it
+  let matVolta = null;  // recipe to go back to, when the material was opened from inside a recipe
+  let matQty = 1;       // "Quantos você precisa"
+  const openRecipe = (id) => { selected = id; matSel = matVolta = null; renderRows(); renderDetail(); $("ah-detail").scrollTop = 0; };
+  const openMat = (id, volta) => { matSel = id; matVolta = volta || null; matQty = 1; selected = null; renderRows(); renderDetail(); $("ah-detail").scrollTop = 0; };
+  const closeDetail = () => { selected = matSel = matVolta = null; renderRows(); renderDetail(); };
   let started = false;
   let compareOpen = false;
   let lastCompare = null;
@@ -311,7 +317,7 @@
       <div class="best-n"><span class="tip-on"${tipAttr(best.item, tName(best))}>${esc(tName(best))}</span> <span class="flat">· ${esc(tProf(best.profissao))}</span></div>
       <div class="best-why">${why.join(" · ")}</div></div>
       <button class="best-go" type="button">Ver receita</button>`;
-    box.querySelector(".best-go").addEventListener("click", () => { selected = best.receita; renderRows(); renderDetail(); });
+    box.querySelector(".best-go").addEventListener("click", () => openRecipe(best.receita));
     box.hidden = false;
   }
 
@@ -338,7 +344,7 @@
       if (v) t.push(v.cls === "normal" ? "preço normal" : `<span class="${v.cls === "caro" ? "neg" : "pos"}">${v.p}% ${v.lado} da média</span>`);
       if (i.npc) t.push(`NPC vende por ${money(i.npc, { full: true })}`);
       const usos = (i.usos || []).map((u) => `${esc(tProf(u.prof))} (${esc(u.n)})`).join(", ");
-      return `<div class="ac-item"><span class="tip-on"${tipAttr(i.id, nome)}>${icon(i.id)}</span>
+      return `<div class="ac-item${i.id === matSel ? " sel" : ""}" data-abre="${k}" title="Ver preços, gráfico e receitas"><span class="tip-on"${tipAttr(i.id, nome)}>${icon(i.id)}</span>
         <div class="ac-txt"><div class="ac-nome tip-on"${tipAttr(i.id, nome)}>${esc(nome)}</div>
           <div class="ac-info">${t.join(" · ")}${usos ? `${t.length ? "<br>" : ""}Usado em: ${usos}` : ""}</div></div>
         <div class="ac-preco">${i.preco != null ? `<small>mais barato</small>${money(i.preco, { full: true })}` : '<span class="flat">ninguém vende agora</span>'}</div>
@@ -349,7 +355,9 @@
     if (escondidas > 0) notas.push(`os filtros escondem ${escondidas} ${escondidas === 1 ? "receita" : "receitas"} <button type="button" class="ac-link ac-todas">Mostrar todas</button>`);
     if (notas.length) h += `<p class="ac-mais">${notas.join(" · ")}</p>`;
     box.innerHTML = h;
-    box.querySelectorAll("[data-k]").forEach((b) => b.addEventListener("click", () => {
+    box.querySelectorAll("[data-abre]").forEach((l) => l.addEventListener("click", () => openMat(hits[+l.dataset.abre].id)));
+    box.querySelectorAll("[data-k]").forEach((b) => b.addEventListener("click", (e) => {
+      e.stopPropagation();
       const i = hits[+b.dataset.k];
       openVigia({ id: i.id, nome: i.nome, tipo: "comprar", preco: i.preco || 0 });
     }));
@@ -392,7 +400,7 @@
         `<td class="num">${pct(r.margem)}</td>` +
         `<td class="num">${r.aVenda}${r.aVenda < 3 ? '<span class="thin" title="Pouca gente vendendo: o preço pode enganar">pouco</span>' : ""}</td>` +
         `<td class="num ${tCls}">${tTxt}</td>`;
-      tr.addEventListener("click", () => { selected = r.receita; renderRows(); renderDetail(); });
+      tr.addEventListener("click", () => openRecipe(r.receita));
       frag.appendChild(tr);
     });
     body.appendChild(frag);
@@ -452,6 +460,8 @@
   function renderDetail() {
     const d = $("ah-detail");
     const r = rows.find((x) => x.receita === selected);
+    const mat = !r && matSel != null && itens.find((x) => x.id === matSel);
+    if (mat) { renderMat(d, mat); return; }
     if (!r) { d.hidden = true; return; }
     d.hidden = false;
     const fee = r.venda == null ? null : Math.round(r.venda * (st.taxa || 0.05));
@@ -471,7 +481,7 @@
       const where = m.fonte === "npc" ? '<span class="src npc">NPC</span>' : m.fonte === "ah" ? '<span class="src ah">AH</span>' : '<span class="src falta">SEM OFERTA</span>';
       const each = m.preco == null ? "" : ` <span class="flat">(${money(m.preco)} cada${m.fonte === "ah" ? ` · ${m.aVenda} à venda` : ""})</span>`;
       const short = m.fonte === "ah" && m.aVenda < m.qtd * n ? ' <span class="thin">não tem tudo na AH</span>' : "";
-      h += `<li><b class="q">${m.qtd * n}×</b> <span class="tip-on"${tipAttr(m.id, tMat(m))}>${icon(m.id)}${esc(tMat(m))}</span> ${where}${each}${matTag(m)}${short}<span class="tot">${m.preco == null ? "—" : money(m.preco * m.qtd * n)}</span></li>`;
+      h += `<li><b class="q">${m.qtd * n}×</b> <button type="button" class="ac-link mat-abre tip-on" data-mat="${+m.id}"${tipAttr(m.id, tMat(m))}>${icon(m.id)}${esc(tMat(m))}</button> ${where}${each}${matTag(m)}${short}<span class="tot">${m.preco == null ? "—" : money(m.preco * m.qtd * n)}</span></li>`;
     });
     h += `</ul>
       <div class="need-f"><span>Total dos materiais</span><b>${noCost() ? '<span class="flat">ignorado</span>' : r.completo ? money(r.custo * n) : "incompleto"}</b></div>
@@ -489,20 +499,78 @@
     const spike = r.vendaAgora != null && r.venda != null && r.venda < r.vendaAgora * 0.9;
     h += `<div class="row"><button class="btn ghost sm" id="ah-vigiar" type="button" title="Pôr na lista de desejos: eu aviso quando o preço chegar no que você quer">⭐ Vigiar este item</button></div>`;
     h += `<p class="note">${r.aVenda} à venda em ${r.anuncios} anúncio(s).${spike ? " O preço de agora está muito acima do normal dos últimos dias (mais que o dobro), então a conta usa um preço mais seguro." : ""}${r.aVenda < 3 ? " Pouca oferta: o preço pode ser de uma pessoa só, venda com cuidado." : ""}</p>`;
-    h += `<h5>Preço nos últimos dias</h5><div id="ah-chart">${chart(history.item === r.item ? history.pontos : null)}</div>${history.item === r.item ? chartInfo(history) : ""}`;
-    h += `<p class="note">"Mercado" é a média dos 15% mais baratos (ignora um anúncio isolado muito barato). Materiais de NPC usam o preço do vendedor.</p>`;
+    h += histBlock(r.item);
     d.innerHTML = h;
     wireChart();
-    $("ah-close").addEventListener("click", () => { selected = null; renderRows(); renderDetail(); });
+    $("ah-close").addEventListener("click", () => closeDetail());
     $("ah-vigiar").addEventListener("click", () => openVigia({ id: r.item, nome: r.nome, tipo: "vender", preco: r.vendaAgora ?? r.venda ?? 0 }));
     $("ah-qty").addEventListener("change", (e) => {
       craftQty = Math.min(999, Math.max(1, parseInt(e.target.value, 10) || 1));
       renderDetail();
       $("ah-qty").focus();
     });
-    if (history.item !== r.item) send("ahHistory", { item: r.item });
+    d.querySelectorAll("[data-mat]").forEach((b) => b.addEventListener("click", () => openMat(+b.dataset.mat, r.receita)));
+    askHistory(r.item);
+  }
+
+  // Chart of one item + summary under it.
+  const histBlock = (id) => `<h5>Preço nos últimos dias</h5><div id="ah-chart">${chart(history.item === id ? history.pontos : null)}</div>${history.item === id ? chartInfo(history) : ""}
+    <p class="note">"Mercado" é a média dos 15% mais baratos (ignora um anúncio isolado muito barato). Materiais de NPC usam o preço do vendedor.</p>`;
+  function askHistory(id) {
+    if (history.item !== id) send("ahHistory", { item: id });
     // Browser preview only: a made-up price line so the chart can be seen.
-    if (!host && history.item !== r.item) setTimeout(() => { history = { item: r.item, pontos: Array.from({ length: 60 }, (_, i) => [489000 + i * 3, 9000 + i * 40, 10000 + Math.round(Math.sin(i / 4) * 2500 + (i === 30 ? 9000 : 0)), 40 + (i % 7)]) }; renderDetail(); }, 0);
+    if (!host && history.item !== id) setTimeout(() => { history = { item: id, pontos: Array.from({ length: 60 }, (_, i) => [489000 + i * 3, 9000 + i * 40, 10000 + Math.round(Math.sin(i / 4) * 2500 + (i === 30 ? 9000 : 0)), 40 + (i % 7)]) }; renderDetail(); }, 0);
+  }
+
+  // ---------- detail of a material / drop ----------
+  const USOS_MAX = 8;
+  function renderMat(d, i) {
+    d.hidden = false;
+    const nome = tMat(i), n = matQty, tem = i.preco != null;
+    // Vendor price wins only when it really is cheaper than the auction house.
+    const npcMelhor = i.npc && (!tem || i.npc <= i.preco), cada = npcMelhor ? i.npc : i.preco;
+    const usam = rows.filter((r) => r.materiais.some((m) => m.id === i.id))
+      .sort((a, b) => (b.lucro ?? -Infinity) - (a.lucro ?? -Infinity));
+    const faz = rows.find((r) => r.item === i.id);
+    const de = matVolta != null && rows.find((r) => r.receita === matVolta);
+    const total = (i.usos || []).reduce((t, u) => t + (Number(u.n) || 0), 0);
+    let h = `<button class="ah-close" id="ah-close" type="button" title="Fechar">×</button>
+      ${de ? `<button type="button" class="ac-link mat-volta" id="mat-volta">← Voltar para ${esc(tName(de))}</button>` : ""}
+      <h4${tipAttr(i.id, nome)}>${icon(i.id, true)}${esc(nome)}</h4>
+      <div class="sub">${total ? `Material · usado em ${total} ${total === 1 ? "receita" : "receitas"}` : "Item da Casa de Leilões"}</div>`;
+    h += `<div class="need"><div class="need-h">Quantos você precisa: <input type="number" id="mat-qty" class="ah-qty" min="1" max="9999" value="${+n}"></div>
+      <div class="need-f"><span>Comprar ${n} ${npcMelhor ? "no NPC" : "na AH"}</span><b>${cada == null ? "ninguém vende agora" : money(cada * n)}</b></div>
+      ${!npcMelhor && tem && i.aVenda < n ? '<p class="note thin">Não tem tudo isso à venda agora.</p>' : ""}
+      ${!npcMelhor && tem && n > 1 ? '<p class="note">Conta pelo anúncio mais barato. Comprando muito, os próximos podem custar mais.</p>' : ""}</div>`;
+    h += `<h5>Conta</h5><div class="kv">
+      <span class="k">Mais barato na AH agora</span><span>${tem ? money(i.preco) : "—"}</span>
+      ${i.media ? `<span class="k">Média dos últimos dias</span><span>${money(i.media)}</span>` : ""}
+      ${i.npc ? `<span class="k">Preço no vendedor (NPC)</span><span>${money(i.npc)}</span>` : ""}
+      ${tem ? `<span class="k">Você recebe se vender 1 (já sem os 5%)</span><span>${money(Math.round(Math.max(1, i.preco - 1) * (1 - (st.taxa || 0.05))))}</span>` : ""}
+    </div>`;
+    const v = versusAvg(i.preco, i.media);
+    if (v) h += `<div class="cost-alert ${v.cls}">${v.cls === "caro" ? `<b>▲ Caro agora:</b> ${v.p}% acima da média.` : v.cls === "barato" ? `<b>▼ Barato agora:</b> ${v.p}% abaixo da média. Boa hora para comprar.` : "<b>Preço normal,</b> perto da média."}</div>`;
+    h += `<div class="row"><button class="btn ghost sm" id="ah-vigiar" type="button" title="Pôr na lista de desejos: eu aviso quando o preço chegar no que você quer">⭐ Vigiar este item</button></div>`;
+    if (tem) h += `<p class="note">${esc(i.aVenda.toLocaleString("pt-BR"))} à venda em ${esc(i.anuncios)} anúncio(s).</p>`;
+    h += histBlock(i.id);
+    if (faz) h += `<h5>Dá para fazer</h5><ul class="need-list">${usoLinha(faz, null)}</ul>`;
+    if (usam.length) {
+      h += `<h5>Receitas que usam</h5><ul class="need-list">${usam.slice(0, USOS_MAX).map((r) => usoLinha(r, i.id)).join("")}</ul>
+        <p class="note">${usam.length > USOS_MAX ? `As ${USOS_MAX} que dão mais lucro, de ${usam.length}.` : "Da que dá mais lucro para a que dá menos."} Clique para abrir a receita.</p>`;
+    } else if (total) h += `<h5>Receitas que usam</h5><p class="note">Nenhuma nas profissões escolhidas lá em cima. Clique em <b>Todas</b> para ver.</p>`;
+    d.innerHTML = h;
+    wireChart();
+    $("ah-close").addEventListener("click", closeDetail);
+    if (de) $("mat-volta").addEventListener("click", () => openRecipe(de.receita));
+    $("ah-vigiar").addEventListener("click", () => openVigia({ id: i.id, nome: i.nome, tipo: "comprar", preco: i.preco || 0 }));
+    $("mat-qty").addEventListener("change", (e) => { matQty = Math.min(9999, Math.max(1, parseInt(e.target.value, 10) || 1)); renderDetail(); $("mat-qty").focus(); });
+    d.querySelectorAll("[data-rec]").forEach((b) => b.addEventListener("click", () => openRecipe(+b.dataset.rec)));
+    askHistory(i.id);
+  }
+  function usoLinha(r, mat) {
+    const m = mat == null ? null : r.materiais.find((x) => x.id === mat);
+    return `<li>${m ? `<b class="q">${esc(m.qtd)}×</b> ` : ""}<button type="button" class="ac-link mat-abre tip-on" data-rec="${+r.receita}"${tipAttr(r.item, tName(r))}>${icon(r.item)}${esc(tName(r))}</button>
+      <span class="flat">${esc(tProf(r.profissao))}</span><span class="tot ${r.lucro == null ? "flat" : r.lucro > 0 ? "pos" : "neg"}">${r.lucro == null ? "sem preço" : money(r.lucro)}</span></li>`;
   }
 
   // Under the chart: cheapest / average / highest of the period, and why the line may start late.
@@ -538,7 +606,7 @@
     const line = pts.map((p, i) => (i ? "L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[2]).toFixed(1)).join(" ");
     const area = line + ` L${X(x1).toFixed(1)} ${H - 18} L${X(x0).toFixed(1)} ${H - 18} Z`;
     const day = (x) => { const d = new Date(x * 3600 * 1000); return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) + " " + d.getHours() + "h"; };
-    const fmt = (c) => (c >= 10000 ? (c / 10000).toFixed(1) + "g" : c >= 100 ? (c / 100).toFixed(0) + "s" : c + "c");
+    const fmt = (c) => (c >= 10000 ? (c / 10000).toFixed(1) + "g" : c >= 100 ? Math.floor(c / 100) + "s" + (Math.round(c) % 100 ? " " + (Math.round(c) % 100) + "c" : "") : Math.round(c) + "c");
     // Average market price of the whole period (dashed line + in the tooltip).
     const avg = fairAvg(ys);
     chartData = { pts, X, Y, W, H, avg };
@@ -621,7 +689,8 @@
   function pickHouse(id) {
     st.casa = id;
     setRows([]);
-    selected = null;
+    itens = [];
+    selected = matSel = matVolta = null;
     renderState(); renderRows(); renderDetail();
     send("ahSetHouse", { id });
   }

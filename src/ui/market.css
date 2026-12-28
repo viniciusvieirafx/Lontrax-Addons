@@ -262,7 +262,10 @@ body.paused .medal { animation-play-state: paused; }
   margin: 0 28px 12px; padding: 6px 16px; border: 1px solid rgba(120,160,230,.4); border-radius: 12px;
   background: linear-gradient(100deg, rgba(40,74,140,.45), rgba(7,13,31,.6));
 }
-.ac-item { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
+.ac-item { display: flex; align-items: center; gap: 12px; padding: 8px; margin: 0 -8px; border-radius: 8px; cursor: pointer; }
+.ac-item:hover, .ac-item.sel { background: rgba(217,180,90,.1); }
+.mat-abre { text-align: left; text-decoration-style: dotted; text-underline-offset: 3px; }
+.mat-volta { display: block; margin: 0 28px 10px 0; font-size: 13px; }
 .ac-item + .ac-item { border-top: 1px solid rgba(120,160,230,.18); }
 .ac-txt { flex: 1; min-width: 0; }
 .ac-nome { font: 700 16px var(--serif); color: var(--gold-hi); width: fit-content; }
