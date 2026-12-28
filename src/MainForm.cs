@@ -547,7 +547,7 @@ sealed class MainForm : Form
                     }
                 case "ahHistory":
                     if (settings.AhHouse is int hh)
-                        Post(new { type = "ahHistory", item = (int)m!["item"]!, pontos = market.ItemHistory(hh, (int)m["item"]!) });
+                        Post(new { type = "ahHistory", item = (int)m!["item"]!, pontos = market.ItemHistory(hh, (int)m["item"]!), inicio = market.HistoryStart(hh) });
                     break;
             }
         }

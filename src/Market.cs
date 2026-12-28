@@ -643,6 +643,15 @@ sealed class Market
     public List<long[]> ItemHistory(int house, int item) =>
         GetHistory(house).Items.TryGetValue(item, out var l) ? l : new List<long[]>();
 
+    /// <summary>First hour the house's history covers. An item whose line starts later had nobody selling it before.</summary>
+    public long? HistoryStart(int house)
+    {
+        long? first = null;
+        foreach (var l in GetHistory(house).Items.Values)
+            if (l.Count > 0 && (first == null || l[0][0] < first)) first = l[0][0];
+        return first;
+    }
+
     /// <summary>Price of the same item ~24 hours before the newest point (market price), or null.</summary>
     long? DayAgo(int house, int item)
     {

@@ -489,7 +489,7 @@
     const spike = r.vendaAgora != null && r.venda != null && r.venda < r.vendaAgora * 0.9;
     h += `<div class="row"><button class="btn ghost sm" id="ah-vigiar" type="button" title="Pôr na lista de desejos: eu aviso quando o preço chegar no que você quer">⭐ Vigiar este item</button></div>`;
     h += `<p class="note">${r.aVenda} à venda em ${r.anuncios} anúncio(s).${spike ? " O preço de agora está muito acima do normal dos últimos dias (mais que o dobro), então a conta usa um preço mais seguro." : ""}${r.aVenda < 3 ? " Pouca oferta: o preço pode ser de uma pessoa só, venda com cuidado." : ""}</p>`;
-    h += `<h5>Preço nos últimos dias</h5><div id="ah-chart">${chart(history.item === r.item ? history.pontos : null)}</div>`;
+    h += `<h5>Preço nos últimos dias</h5><div id="ah-chart">${chart(history.item === r.item ? history.pontos : null)}</div>${history.item === r.item ? chartInfo(history) : ""}`;
     h += `<p class="note">"Mercado" é a média dos 15% mais baratos (ignora um anúncio isolado muito barato). Materiais de NPC usam o preço do vendedor.</p>`;
     d.innerHTML = h;
     wireChart();
@@ -505,12 +505,34 @@
     if (!host && history.item !== r.item) setTimeout(() => { history = { item: r.item, pontos: Array.from({ length: 60 }, (_, i) => [489000 + i * 3, 9000 + i * 40, 10000 + Math.round(Math.sin(i / 4) * 2500 + (i === 30 ? 9000 : 0)), 40 + (i % 7)]) }; renderDetail(); }, 0);
   }
 
+  // Under the chart: cheapest / average / highest of the period, and why the line may start late.
+  function chartInfo({ pontos: pts, inicio }) {
+    if (!pts || !pts.length) return "";
+    const ys = pts.map((p) => p[2]).filter((y) => y > 0), avg = fairAvg(ys);
+    if (!ys.length) return "";
+    const quando = (x) => { const d = new Date(x * 3600 * 1000); return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) + " às " + d.getHours() + "h"; };
+    const tarde = inicio != null && pts[0][0] > inicio + 24;
+    const pico = Math.max(...pts.map((p) => p[3] || 0));
+    return `<div class="ch-res"><div><span>Menor</span>${money(Math.min(...ys))}</div><div><span>Média</span>${money(avg)}</div><div><span>Maior</span>${money(Math.max(...ys))}</div><div><span>Máx. à venda</span><b>${esc(pico.toLocaleString("pt-BR"))}</b></div></div>` +
+      (tarde ? `<p class="note ch-tarde">Este item começou a aparecer na AH em <b>${esc(quando(pts[0][0]))}</b>. Antes disso ninguém estava vendendo (olhamos desde ${esc(quando(inicio))}), por isso o gráfico é mais curto que o dos outros.</p>` : "");
+  }
+  // Leaves out absurd points (over double / under half of the middle price), same rule as AveragePrice in Market.cs.
+  function fairAvg(ys) {
+    const sorted = ys.filter((y) => y > 0).sort((a, b) => a - b), mid = sorted[Math.floor(sorted.length / 2)] || 0;
+    const fair = sorted.filter((y) => y <= mid * 2 && y * 2 >= mid);
+    return fair.length ? Math.round(fair.reduce((a, b) => a + b, 0) / fair.length) : 0;
+  }
+
   function chart(pts) {
     if (pts == null) return '<p class="note">Carregando…</p>';
     if (pts.length < 2) return '<p class="note">Ainda sem histórico deste item. A Lontrax guarda o preço de 3 em 3 horas (mesmo com o seu app fechado); o gráfico vai enchendo com os dias.</p>';
     const W = 320, H = 130, P = 6;
     const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[2]);
-    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs);
+    let y0 = Math.min(...ys), y1 = Math.max(...ys);
+    // At least 20% of the price from bottom to top: otherwise a 2% change looks like a crash.
+    const falta = y1 * 0.2 - (y1 - y0);
+    if (falta > 0) { y0 = Math.max(0, y0 - falta / 2); y1 += falta / 2; }
     const X = (x) => P + ((x - x0) / Math.max(1, x1 - x0)) * (W - 2 * P);
     const Y = (y) => H - 18 - ((y - y0) / Math.max(1, y1 - y0)) * (H - 34);
     const line = pts.map((p, i) => (i ? "L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[2]).toFixed(1)).join(" ");
@@ -518,10 +540,7 @@
     const day = (x) => { const d = new Date(x * 3600 * 1000); return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) + " " + d.getHours() + "h"; };
     const fmt = (c) => (c >= 10000 ? (c / 10000).toFixed(1) + "g" : c >= 100 ? (c / 100).toFixed(0) + "s" : c + "c");
     // Average market price of the whole period (dashed line + in the tooltip).
-    // Leaves out absurd points (over double / under half of the middle price), same rule as AveragePrice in Market.cs.
-    const sorted = ys.filter((y) => y > 0).sort((a, b) => a - b), mid = sorted[Math.floor(sorted.length / 2)] || 0;
-    const fair = sorted.filter((y) => y <= mid * 2 && y * 2 >= mid);
-    const avg = fair.length ? Math.round(fair.reduce((a, b) => a + b, 0) / fair.length) : 0;
+    const avg = fairAvg(ys);
     chartData = { pts, X, Y, W, H, avg };
     return `<div class="chart-wrap"><svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
       <line class="ax" x1="0" x2="${W}" y1="${H - 18}" y2="${H - 18}"/>
@@ -922,7 +941,7 @@
         (m.lista || []).forEach((c) => { const o = document.createElement("option"); o.value = c.nome; dl.appendChild(o); });
         break;
       }
-      case "ahHistory": history = { item: m.item, pontos: m.pontos || [] }; renderDetail(); break;
+      case "ahHistory": history = { item: m.item, pontos: m.pontos || [], inicio: m.inicio }; renderDetail(); break;
       case "ahCompare": if (compareOpen) renderCompare(m); break;
       case "ahProgress":
         // Before the first state arrives the main area is hidden: show the progress in the middle.

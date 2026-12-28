@@ -176,6 +176,10 @@
 .chart-tip .avgrow { margin-top: 4px; padding-top: 4px; border-top: 1px solid rgba(217,180,90,.2); }
 .chart-tip .avgrow span { color: #8cc8ff; }
 .chart-tip .cmp { justify-content: flex-end; font-size: 11.5px; }
+.ch-res { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 6px 12px; margin: 8px 0 4px; font-size: 13px; }
+.ch-res > div { white-space: nowrap; }
+.ch-res > div > span:first-child { display: block; font-size: 11px; color: var(--muted); }
+.ch-tarde { padding: 7px 10px; border-left: 3px solid #8cc8ff; border-radius: 6px; background: rgba(120,190,255,.09); }
 .chart-tip .cmp { color: var(--muted); }
 .note { color: var(--muted); font-size: 12px; margin: 8px 0 0; }
 

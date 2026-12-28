@@ -3,7 +3,7 @@
 // que escondem ou invertem texto. (O "<" e o ">" continuam sendo tratados em cada aba, na hora de desenhar.)
 window.lontraxLimpa = (() => {
   "use strict";
-  const NUM = new Set(("nivel max maximo maxNivel kills mortes assists multi melhorMulti melhorSequencia primeira ultima t visto " +
+  const NUM = new Set(("inicio nivel max maximo maxNivel kills mortes assists multi melhorMulti melhorSequencia primeira ultima t visto " +
     "ultimoLogin ganhou7 ganhou30 ilvl aVenda anuncios qtd qtdFeita preco custo venda vendaMercado vendaAgora lucro margem ontem " +
     "media ganho npcUnidade ahUnidade craftLucro qualidade dinheiro agora apartir nivelPersonagem grau").split(" "));
   const RUIM = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
