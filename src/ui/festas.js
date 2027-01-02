@@ -1,6 +1,6 @@
 // Holiday parties and the New Year theme (natal.js owns the season up to Dec 25 and the "Enfeites" switch).
 // Dec 24 and 25: a full-screen Christmas party, once a day (click the countdown to see it again).
-// From Dec 26 to Jan 6: the whole app changes to New Year. Dec 31 23:59:50: live countdown. Jan 1-2: fireworks party.
+// From Dec 26 to Jan 1: the whole app changes to New Year. Dec 31 23:59:50: live countdown. Jan 1: fireworks party.
 (() => {
   "use strict";
   const N = window.lontraxNatal;

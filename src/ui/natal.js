@@ -2,7 +2,7 @@
 // Each day the app is opened she unpacks a gift box next to her and the new decoration flies out of it to its
 // place (a tab the user isn't on gets a little gift until they open it). Missed days: all their boxes, in a row.
 // A countdown to Christmas sits in the header. Dec 24 and 25: a full-screen party (festas.js).
-// On Dec 26 the Christmas decorations go away and festas.js changes the app to New Year (until Jan 6).
+// On Dec 26 the Christmas decorations go away and festas.js changes the app to New Year (until Jan 1).
 // Footer checkbox "Enfeites de Natal" / "Enfeites de fim de ano" turns it all off.
 (() => {
   "use strict";
@@ -51,7 +51,7 @@
 
   function temporada(d) {
     const y = d.getMonth() >= 10 ? d.getFullYear() : d.getFullYear() - 1;
-    return { ano: y, inicio: new Date(y, 10, 19), natal: new Date(y, 11, 25), posNatal: new Date(y, 11, 26), anoNovo: new Date(y + 1, 0, 1), fim: new Date(y + 1, 0, 7) };
+    return { ano: y, inicio: new Date(y, 10, 19), natal: new Date(y, 11, 25), posNatal: new Date(y, 11, 26), anoNovo: new Date(y + 1, 0, 1), fim: new Date(y + 1, 0, 2) };
   }
   const ativa = (d, t) => d >= t.inicio && d < t.posNatal;
   function liberados(d, t) {
