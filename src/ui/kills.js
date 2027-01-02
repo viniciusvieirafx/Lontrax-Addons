@@ -33,6 +33,8 @@
   let view = LS("lontrax.kl.view") || "feed";
   let sort = LS("lontrax.kl.sort") || "recente";
   let search = "";
+  let periodo = LS("lontrax.kl.periodo") || "tudo";
+  let lastHtml = null;
 
   // tabelas vazias do Lua chegam como {} em vez de []
   const arr = (v) => (Array.isArray(v) ? v : v && typeof v === "object" ? Object.values(v) : []);
@@ -163,6 +165,7 @@
     const empty = $("kl-empty"), body = $("kl-body");
     const list = chars();
     if (!list.length) {
+      lastHtml = null;
       $("kl-chars").innerHTML = ""; $("kl-stats").innerHTML = ""; body.innerHTML = ""; $("kl-when").textContent = "";
       empty.hidden = false;
       empty.innerHTML = data.addon !== "ok"
@@ -175,7 +178,9 @@
     renderChars(list, cur);
     renderStats(cur);
     $("kl-sort").hidden = view !== "tags";
-    body.innerHTML = view === "tags" ? tagsHtml(cur) : view === "rivais" ? rivaisHtml(cur) : feedHtml(cur);
+    $("kl-search").hidden = view === "stats";
+    const html = view === "tags" ? tagsHtml(cur) : view === "rivais" ? rivaisHtml(cur) : view === "stats" ? window.lontraxKillStats(cur, periodo) : feedHtml(cur);
+    if (html !== lastHtml) { lastHtml = html; body.innerHTML = html; } // refreshed every minute: don't redraw (and close things) for nothing
     $("kl-when").textContent = data.aoVivo
       ? `Ao vivo até ${data.aoVivo} (o jogo grava a cada 5 minutos, sem /reload)`
       : data.atualizado ? `Dados do jogo de ${data.atualizado} (atualiza com /reload ou ao sair do jogo)` : "";
@@ -186,6 +191,13 @@
     if (!b) return;
     charSel = b.dataset.guid;
     LS("lontrax.kl.char", charSel);
+    render();
+  });
+  $("kl-body").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-periodo]");
+    if (!b) return;
+    periodo = b.dataset.periodo;
+    LS("lontrax.kl.periodo", periodo);
     render();
   });
   function setView(v) {

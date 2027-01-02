@@ -1,0 +1,50 @@
+/* Kills > Estatísticas. Kills = orange, deaths = violet (checked for color blindness on this dark surface); plain amounts = gold. */
+#kl-body { --ks-k: #e8744f; --ks-m: #8f7cf0; }
+#tab-kills { color-scheme: dark; }
+#tab-kills::-webkit-scrollbar { width: 10px; }
+#tab-kills::-webkit-scrollbar-thumb { background: rgba(217,180,90,.35); border-radius: 10px; }
+#tab-kills::-webkit-scrollbar-track { background: rgba(5,10,24,.6); }
+.ks-topo { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; margin: 4px 0 14px; color: var(--muted); font-size: 14px; }
+.ks-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.ks-card { padding: 11px 14px; border-radius: 12px; background: #0d1a3c; border: 1px solid rgba(217,180,90,.28); min-width: 0; }
+.ks-card span, .ks-card small { display: block; font-size: 13px; color: var(--muted); }
+.ks-card b { display: block; font: 700 19px/1.35 var(--serif); color: var(--gold-hi); overflow-wrap: anywhere; }
+.ks-grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.ks-box { padding: 14px 16px; border-radius: 12px; background: #0d1a3c; border: 1px solid rgba(120,150,220,.22); min-width: 0; }
+.ks-larga { grid-column: 1 / -1; }
+.ks-box h4 { margin: 0 0 10px; font: 700 16px var(--serif); color: var(--gold-hi); }
+.ks-tit { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.ks-leg { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--muted); }
+.ks-leg i { width: 12px; height: 12px; border-radius: 3px; }
+.ks-leg .k { background: var(--ks-k); } .ks-leg .m { background: var(--ks-m); margin-left: 10px; }
+.ks-nota { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+
+.ks-bars { list-style: none; margin: 0; padding: 0; }
+.ks-bars li { display: grid; grid-template-columns: minmax(110px, 38%) 1fr 34px auto; align-items: center; gap: 10px; padding: 4px 6px; margin: 0 -6px; border-radius: 6px; font-size: 14px; }
+.ks-bars li:hover { background: rgba(217,180,90,.1); }
+.ks-nome { display: flex; align-items: center; gap: 7px; color: var(--text); min-width: 0; }
+.ks-nome .kl-cls { width: 20px; height: 20px; flex: none; }
+.ks-trilho i { display: block; height: 12px; min-width: 3px; border-radius: 0 4px 4px 0; background: var(--gold); }
+.ks-bars b { text-align: right; color: var(--text); font-variant-numeric: tabular-nums; }
+.ks-m { min-width: 38px; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+
+.ks-dias { display: flex; gap: 2px; padding-top: 20px; }
+.ks-dia { flex: 1 1 0; min-width: 0; max-width: 46px; }
+.ks-dia:hover { background: rgba(217,180,90,.12); }
+.ks-dia .up, .ks-dia .down { position: relative; display: flex; justify-content: center; }
+.ks-dia .up { height: var(--up); align-items: flex-end; border-bottom: 1px solid rgba(167,176,200,.5); }
+.ks-dia .down { height: var(--down); align-items: flex-start; }
+.ks-dia i { display: block; width: min(100%, 22px); }
+.ks-dia .up i { background: var(--ks-k); border-radius: 4px 4px 0 0; } .ks-dia .down i { background: var(--ks-m); border-radius: 0 0 4px 4px; }
+.ks-dia em { position: absolute; bottom: 100%; font: 700 13px var(--sans); color: var(--text); }
+.ks-dia small { display: block; height: 18px; margin-top: 4px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.ks-box details { margin-top: 8px; font-size: 13px; color: var(--muted); } .ks-box summary { cursor: pointer; width: fit-content; }
+.ks-tab { margin-top: 8px; border-collapse: collapse; } .ks-tab :is(th, td) { padding: 3px 18px 3px 0; text-align: left; font-variant-numeric: tabular-nums; }
+
+.ks-mapa { display: grid; grid-template-columns: 34px repeat(24, minmax(0, 1fr)); gap: 2px; align-items: center; }
+.ks-mapa b { font: 500 13px var(--sans); color: var(--muted); }
+.ks-mapa small { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.ks-mapa i { height: 20px; border-radius: 4px; } .ks-mapa i:hover { outline: 2px solid var(--text); }
+.ks-box .c0 { background: #16244b; } .ks-box .c1 { background: #4b4230; } .ks-box .c2 { background: #7a632f; } .ks-box .c3 { background: #a9873f; } .ks-box .c4 { background: #d9b45a; } .ks-box .c5 { background: #fbe7ad; }
+.ks-tip { position: fixed; z-index: 60; max-width: 300px; padding: 6px 10px; border-radius: 8px; background: #0c1838; border: 1px solid rgba(217,180,90,.55); color: var(--text); font-size: 13px; pointer-events: none; }
+@media (max-width: 900px) { .ks-grade { grid-template-columns: minmax(0, 1fr); } }

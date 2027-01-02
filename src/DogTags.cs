@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json;
 
 namespace LontraxAddons;
 
@@ -56,7 +57,61 @@ static class DogTags
                 byGuid[guid] = c;
             }
         }
+        foreach (var (guid, c) in byGuid) KeepHistory(guid, c);
         return (byGuid.Values.Cast<object?>().ToList(), found, updated);
+    }
+
+    static readonly object historyGate = new();
+
+    /// <summary>The addon keeps only the last 500 events. The app keeps them all in DataDir\kills\&lt;guid&gt;.json (only on this PC)
+    /// and hands the page the complete feed. Never throws: without the file, the addon's own feed is used.</summary>
+    static void KeepHistory(string guid, Dictionary<string, object?> c)
+    {
+        if (c.GetValueOrDefault("feed") is not List<object?> feed || !System.Text.RegularExpressions.Regex.IsMatch(guid, @"^[\w-]{3,60}$")) return;
+        try
+        {
+            lock (historyGate)
+            {
+                var file = Path.Combine(Config.DataDir, "kills", guid + ".json");
+                // same moment + same enemy = same event (the kind can change: old assists became kills)
+                static string Key(Dictionary<string, object?> e) => FormattableString.Invariant($"{Num(e, "t"):0}|{e.GetValueOrDefault("guid") ?? e.GetValueOrDefault("nome")}");
+                var all = new Dictionary<string, Dictionary<string, object?>>();
+                if (File.Exists(file))
+                    try
+                    {
+                        foreach (var e in JsonSerializer.Deserialize<List<Dictionary<string, JsonElement>>>(File.ReadAllText(file)) ?? new())
+                        {
+                            var d = e.ToDictionary(x => x.Key, x => x.Value.ValueKind switch
+                            {
+                                JsonValueKind.Number => x.Value.GetDouble(),
+                                JsonValueKind.String => x.Value.GetString(),
+                                JsonValueKind.True => true,
+                                JsonValueKind.False => false,
+                                _ => (object?)null,
+                            });
+                            all[Key(d)] = d;
+                        }
+                    }
+                    catch (JsonException) { File.Copy(file, file + ".ruim", true); } // damaged: keep a copy and start again
+                var before = all.Count;
+                var changed = false;
+                foreach (var e in feed.OfType<Dictionary<string, object?>>().Where(e => Num(e, "t") > 0))
+                {
+                    var k = Key(e);
+                    changed |= !all.TryGetValue(k, out var old) || !Equals(old.GetValueOrDefault("tipo"), e.GetValueOrDefault("tipo"));
+                    all[k] = e;
+                }
+                var list = all.Values.OrderBy(e => Num(e, "t")).ToList();
+                if (changed)
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+                    File.WriteAllText(file + ".novo", JsonSerializer.Serialize(list));
+                    File.Move(file + ".novo", file, true);
+                }
+                if (before > 0) c["feed"] = list.Cast<object?>().ToList();
+            }
+        }
+        catch { }
     }
 
     /// <summary>When the addon itself turned the combat log on (LontraxDogTagsDB.logs, unix time), for the cleanup.</summary>
